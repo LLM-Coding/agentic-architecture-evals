@@ -5,7 +5,7 @@
 :icons: font
 
 [horizontal]
-Status:: Draft 0.3 -- kickoff discussion plus first decisions, not yet reviewed
+Status:: Draft 0.4 -- kickoff discussion, first decisions, and the lessons of spike 001
 Date:: 2026-12-20
 Owner:: Ralf D. Müller
 Home:: iSAQB working group (planned); open repository `LLM-Coding/agentic-architecture-evals`; English only
@@ -187,7 +187,7 @@ The matrix answers two cross-cutting questions:
 . *The check is fixed before the first run.* Null and negative results are published *[A]*.
 . *Verdicts age.* Each carries its date and versions; reruns with new models are expected *[A]*.
 . *Runs are isolated.* Each run gets its own session with a fresh context. The conductor never performs the task in its own context.
-. *Runs are blind.* Nothing in a run's workspace reveals the evaluation, the statement, or the variant. The directory name is neutral, and an `AGENTS.md` in the workspace carries no evaluation context. The workspace lies outside this repository, so the subject finds neither the protocol, nor the check, nor another variant *[A]*.
+. *Runs are blind.* Nothing in a run's workspace reveals the evaluation, the statement, or the variant. The directory name is neutral, and an `AGENTS.md` in the workspace carries no evaluation context. The workspace lies outside this repository, in a parent directory of its own, and no directory above it holds an instruction file: Claude Code loads such files from parent directories too (xref:spikes/001-fresh-session-claude-code.adoc[spike 001]).
 . *Scripts own the facts.* Every step that can be scripted is a script the conductor calls: workspace setup, check, run record. The agent never writes a result by hand.
 . *One instruction file for all harnesses.* Instructions live in `AGENTS.md`. Harness-specific files such as `CLAUDE.md` are not used.
 
@@ -283,7 +283,7 @@ Later slices widen the matrix; they do not rebuild the chain.
 |ID |Risk |Mitigation
 
 |R1 |A harness cannot start a fresh agent session from within a session, or does not expose token usage
-|Accepted for now: we solve it when a harness shows the problem
+|Solved for Claude Code (xref:spikes/001-fresh-session-claude-code.adoc[spike 001]). For the other harnesses we solve it when one shows the problem
 
 |R2 |Not every harness offers every model; the matrix stays sparse
 |Report the sparse matrix as it is; compare only what exists
@@ -313,10 +313,13 @@ Later slices widen the matrix; they do not rebuild the chain.
 |Deterministic checks first; blind judge session; one judge model per verdict, named with its version
 
 |R11 |Personal settings of the person who starts the evaluation leak into runs: global instruction files, memory, skills, MCP servers
-|The protocol prescribes a clean profile for subject sessions; the run record lists what was active *[A]*
+|A fresh, empty profile per run; the run record lists what was active. Works in Claude Code (spike 001); open for the other harnesses *[A]*
 
 |R12 |A harness does not load `AGENTS.md` by itself, so its subject never sees the instructions
-|Verify on the first run in each harness *[A]*
+|Claude Code loads it, but a `CLAUDE.md` beside it shadows it (spike 001). Verify the other harnesses on their first run *[A]*
+
+|R13 |A subject with shell access reads outside its workspace: other runs, this repository
+|Own parent directory per run; restrict permissions or sandbox the run *[A]*
 |===
 
 == Open questions
