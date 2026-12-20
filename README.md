@@ -15,7 +15,7 @@ You need Python 3.11 or newer and Asciidoctor (`gem install asciidoctor`).
 pip install -e '.[dev]'
 python -m pytest            # run the tests
 python -m aaevals validate  # prove that every evaluation is ready to run
-python -m aaevals verdict S-001  # derive the verdict report again from the series records
+python -m aaevals verdict S-012  # derive a verdict report again from the series records
 ```
 
 To add an evaluation, read [evaluations/README.adoc](evaluations/README.adoc).
