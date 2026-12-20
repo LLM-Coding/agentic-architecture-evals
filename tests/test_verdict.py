@@ -1,4 +1,4 @@
-"""The verdict: the answer to a statement, derived from the run records.
+"""The verdict: the answer to a statement, derived from the series records.
 
 Traces: issue #7, acceptance criteria "Stable difference", "No difference", "Fragile result",
 and "Traceable verdict"; issue #8, acceptance criterion "One result per subject model";
@@ -35,7 +35,7 @@ def report_of(repository):
             statement,
             statements=repository / "statements",
             evaluations=repository / "evaluations",
-            runs=repository / "runs",
+            results=repository / "results",
         )
 
     return derive
@@ -243,6 +243,24 @@ def test_run_outside_a_series_counts_for_no_verdict(conduct_series, verdict_of, 
     assert len(verdict.runs) == 4
 
 
+def test_verdict_needs_no_file_of_a_run(conduct_series, verdict_of, repository):
+    """The series record is all the repository keeps, so it is all a verdict may need."""
+    conduct_series(SOLVES_ONE_FILE)
+    shutil.rmtree(repository / "runs")
+
+    verdict = verdict_of()
+
+    assert (verdict.answer, verdict.label) == ("One file better", "stable")
+
+
+def test_series_record_of_an_older_schema_is_refused(repository, report_of):
+    old = {"schema": 1, "series": "20261220T100000Z-0000", "evaluation": "S-900-E01", "runs": []}
+    write(repository / "results" / "S-900-E01" / "20261220T100000Z-0000.json", json.dumps(old))
+
+    with pytest.raises(VerdictError, match="schema 1"):
+        report_of()
+
+
 def test_report_names_statement_evaluation_context_and_mechanism(conduct_series, report_of):
     conduct_series(SOLVES)
 
@@ -293,12 +311,20 @@ def test_report_says_what_the_verdict_says(written_report):
     assert "|2026-12-20" in text
 
 
-def test_report_links_to_the_series_and_to_every_run_record(written_report, repository):
-    targets = re.findall(r"link:([^\[]+)\[", written_report.read_text())
+def test_report_links_to_the_series_record_and_to_no_file_of_a_run(written_report, repository):
+    text = written_report.read_text()
+    (target,) = re.findall(r"link:([^\[]+)\[", text)
 
-    assert len([target for target in targets if target.endswith("record.json")]) == 4
-    assert len([target for target in targets if "/series/" in target]) == 1
-    assert all((written_report.parent / target).is_file() for target in targets)
+    assert target.startswith("../results/S-900-E01/")
+    assert (written_report.parent / target).is_file()
+    assert "record.json" not in text and "/output" not in text
+
+
+def test_report_lists_the_outcome_of_every_run(written_report):
+    text = written_report.read_text()
+
+    assert "** One file: pass, pass\n" in text
+    assert "** Two files: fail, fail\n" in text
 
 
 def test_report_names_a_broken_run_with_its_reason(conduct_series, repository, capsys):
@@ -308,7 +334,7 @@ def test_report_names_a_broken_run_with_its_reason(conduct_series, repository, c
     text = (repository / "verdicts" / "S-900.adoc").read_text()
 
     assert "One file 1 of 1, 1 broken" in text
-    assert "broken: the session ended with error_during_execution" in text
+    assert "** One file: broken (the session ended with error_during_execution), pass\n" in text
 
 
 def test_report_says_why_a_series_has_no_verdict(conduct_series, repository, capsys):
@@ -326,7 +352,7 @@ def test_report_is_the_same_whenever_it_is_generated(written_report, report_of):
     main(["verdict", "S-900"])
 
     assert written_report.read_text() == first
-    assert render_report(report_of(), runs_link="../runs") == first
+    assert render_report(report_of(), results_link="../results") == first
 
 
 def test_report_renders_without_a_warning(written_report):

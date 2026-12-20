@@ -9,8 +9,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from aaevals.run import BROKEN, RECORD_FILE
-from aaevals.series import SERIES_DIRECTORY
+from aaevals.run import BROKEN
 from aaevals.verdict import EvaluationVerdicts, RunReference, VariantTally, Verdict, VerdictReport
 
 NOTHING = "-"
@@ -23,6 +22,7 @@ Label:: _Stable_: every run of one variant passes and every run of the other fai
 Runs passed:: Passed runs of all checked runs. A broken run has no check result, because its session did not run to its end. It is counted, and it does not enter the label.
 Mean tokens per run:: All tokens the harness reports for the subject's session: input, cache writes, cache reads, and output. The mean covers the completed runs.
 Date:: The day of the runs. A verdict ages with its harness version and its model.
+Runs:: The link leads to the series record: the facts of every run, as a script measured them. The files a subject wrote are not published. Who doubts a verdict conducts the evaluation again.
 
 Four runs per variant show only clear effects.
 """
@@ -31,23 +31,23 @@ Four runs per variant show only clear effects.
 # --- integration -------------------------------------------------------------
 
 
-def write_report(report: VerdictReport, directory: Path, runs: Path) -> Path:
-    """Write the report beside the run records it links to."""
+def write_report(report: VerdictReport, directory: Path, results: Path) -> Path:
+    """Write the report beside the series records it links to."""
     location = directory / f"{report.statement}.adoc"
     directory.mkdir(parents=True, exist_ok=True)
-    location.write_text(render_report(report, runs_link=_link(runs, directory)), encoding="utf-8")
+    location.write_text(render_report(report, results_link=_link(results, directory)), encoding="utf-8")
     return location
 
 
-def _link(runs: Path, directory: Path) -> str:
-    return Path(os.path.relpath(runs.resolve(), directory.resolve())).as_posix()
+def _link(results: Path, directory: Path) -> str:
+    return Path(os.path.relpath(results.resolve(), directory.resolve())).as_posix()
 
 
 # --- operations --------------------------------------------------------------
 
 
-def render_report(report: VerdictReport, runs_link: str) -> str:
-    sections = [_header(report), *(_evaluation(evaluation, runs_link) for evaluation in report.evaluations), LEGEND]
+def render_report(report: VerdictReport, results_link: str) -> str:
+    sections = [_header(report), *(_evaluation(evaluation, results_link) for evaluation in report.evaluations), LEGEND]
     return "\n".join(sections)
 
 
@@ -59,11 +59,11 @@ def _header(report: VerdictReport) -> str:
         "\n"
         f"Practice under test:: {report.practice}\n"
         "\n"
-        "A script derived every verdict below from the run records it links to.\n"
+        "A script derived every verdict below from the series record it links to.\n"
     )
 
 
-def _evaluation(evaluation: EvaluationVerdicts, runs_link: str) -> str:
+def _evaluation(evaluation: EvaluationVerdicts, results_link: str) -> str:
     head = (
         f"== {evaluation.evaluation}: {evaluation.title}\n"
         "\n"
@@ -73,7 +73,7 @@ def _evaluation(evaluation: EvaluationVerdicts, runs_link: str) -> str:
     )
     if not evaluation.verdicts:
         return head + "No series yet.\n"
-    return head + _table(evaluation.verdicts) + "\n" + _run_records(evaluation.verdicts, runs_link)
+    return head + _table(evaluation.verdicts) + "\n" + _runs(evaluation.verdicts, results_link)
 
 
 def _table(verdicts: tuple[Verdict, ...]) -> str:
@@ -116,29 +116,26 @@ def _dates(dates: tuple[str, str] | None) -> str:
     return first if first == last else f"{first} to {last}"
 
 
-def _run_records(verdicts: tuple[Verdict, ...], runs_link: str) -> str:
-    return ".Run records\n" + "".join(_series_records(verdict, runs_link) for verdict in verdicts)
+def _runs(verdicts: tuple[Verdict, ...], results_link: str) -> str:
+    return ".Runs\n" + "".join(_series_runs(verdict, results_link) for verdict in verdicts)
 
 
-def _series_records(verdict: Verdict, runs_link: str) -> str:
-    home = f"{runs_link}/{verdict.evaluation}"
-    series = f"* Series link:{home}/{SERIES_DIRECTORY}/{verdict.series}.json[{verdict.series}]"
+def _series_runs(verdict: Verdict, results_link: str) -> str:
+    series = f"* Series link:{results_link}/{verdict.evaluation}/{verdict.series}.json[{verdict.series}]"
     variants = "".join(
-        f"** {tally.title}: {_links(verdict, tally, home)}\n"
+        f"** {tally.title}: {_outcomes(verdict, tally)}\n"
         for tally in verdict.tallies
         if any(run.variant == tally.label for run in verdict.runs)
     )
     return f"{series}, {'; '.join(verdict.subjects)}\n{variants}"
 
 
-def _links(verdict: Verdict, tally: VariantTally, home: str) -> str:
-    runs = [run for run in verdict.runs if run.variant == tally.label]
-    return ", ".join(f"link:{home}/{run.run}/{RECORD_FILE}[{_link_text(run)}]" for run in runs)
+def _outcomes(verdict: Verdict, tally: VariantTally) -> str:
+    return ", ".join(_outcome(run) for run in verdict.runs if run.variant == tally.label)
 
 
-def _link_text(run: RunReference) -> str:
-    text = f"{BROKEN}: {run.failure}" if run.status == BROKEN else run.outcome or NOTHING
-    return text.replace("]", "\\]")
+def _outcome(run: RunReference) -> str:
+    return f"{BROKEN} ({run.failure})" if run.status == BROKEN else run.outcome or NOTHING
 
 
 def _lines(lines) -> str:

@@ -157,20 +157,22 @@ def conduct_series(repository, evaluation_directory, tmp_path_factory, monkeypat
     monkeypatch.chdir(repository)
     base = tmp_path_factory.mktemp("elsewhere")
     clock = ticking_clock()
-    runs = repository / "runs"
+    results, runs = repository / "results", repository / "runs"
 
     def conduct(*subjects: FakeHarness, repetitions: int = 2, conducted: int | None = None) -> dict:
         series = plan_series(
             load_evaluation(evaluation_directory),
             model="some-model",
             harness="fake",
-            runs=runs,
+            results=results,
             repetitions=repetitions,
             clock=clock,
         )
         for position in range(len(series["runs"]) if conducted is None else conducted):
             subject = subjects[position % len(subjects)]
-            conduct_next(series["series"], runs=runs, base=base, harnesses={"fake": lambda: subject}, clock=clock)
-        return load_series(series["series"], runs)
+            conduct_next(
+                series["series"], results=results, runs=runs, base=base, harnesses={"fake": lambda: subject}, clock=clock
+            )
+        return load_series(series["series"], results)
 
     return conduct

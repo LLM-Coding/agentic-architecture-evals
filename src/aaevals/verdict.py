@@ -1,9 +1,9 @@
-"""The verdict: the answer to a statement, derived from the run records.
+"""The verdict: the answer to a statement, derived from the series records.
 
 A series is one evaluation for one subject, so every series gets a verdict of
 its own. The rule for the label is the PRD's; this module applies it and adds
-nothing. A verdict depends on the records alone: the same records give the
-same verdict, whenever it is derived.
+nothing. A verdict depends on the series records alone: the same records give
+the same verdict, whenever it is derived, and no file of a run is needed.
 """
 
 from __future__ import annotations
@@ -16,8 +16,8 @@ from pathlib import Path
 
 from aaevals.check import FAIL, PASS
 from aaevals.definition import DEFINITION_FILE, DefinitionError, Evaluation, Statement, load_evaluation, load_statement
-from aaevals.run import BROKEN, COMPLETED, RECORD_FILE
-from aaevals.series import SERIES_DIRECTORY
+from aaevals.run import BROKEN, COMPLETED
+from aaevals.series import SERIES_SCHEMA
 
 STABLE, FRAGILE = "stable", "fragile"
 NO_DIFFERENCE, NO_VERDICT = "no difference", "no verdict"
@@ -93,13 +93,15 @@ def derive_report(
     statement_id: str,
     statements: Path = Path("statements"),
     evaluations: Path = Path("evaluations"),
-    runs: Path = Path("runs"),
+    results: Path = Path("results"),
 ) -> VerdictReport:
     """Derive a verdict for every series of every evaluation of the statement."""
     statement = _load_statement(statement_id, statements)
     tested = _evaluations_of(statement, evaluations)
-    report = build_report(statement, tuple(_evaluation_verdicts(statement, evaluation, runs) for evaluation in tested))
-    return _require_a_verdict(report, runs)
+    report = build_report(
+        statement, tuple(_evaluation_verdicts(statement, evaluation, results) for evaluation in tested)
+    )
+    return _require_a_verdict(report, results)
 
 
 def _load_statement(statement_id: str, statements: Path) -> Statement:
@@ -117,28 +119,25 @@ def _evaluations_of(statement: Statement, evaluations: Path) -> list[Evaluation]
     return tested
 
 
-def _evaluation_verdicts(statement: Statement, evaluation: Evaluation, runs: Path) -> EvaluationVerdicts:
-    plans = sorted((runs / evaluation.id / SERIES_DIRECTORY).glob("*.json"))
-    all_series = [json.loads(plan.read_text(encoding="utf-8")) for plan in plans]
-    verdicts = tuple(verdict_of_series(evaluation, series, _records_of(series, runs)) for series in all_series)
+def _evaluation_verdicts(statement: Statement, evaluation: Evaluation, results: Path) -> EvaluationVerdicts:
+    all_series = [_load_series_record(location) for location in sorted((results / evaluation.id).glob("*.json"))]
+    verdicts = tuple(verdict_of_series(evaluation, series) for series in all_series)
     return build_evaluation_verdicts(statement, evaluation, verdicts)
 
 
-def _records_of(series: dict, runs: Path) -> list[dict]:
-    """The records of the runs a series names; a run outside every series is never read."""
-    recorded = [planned["run"] for planned in series["runs"] if planned["run"] is not None]
-    return [_load_record(runs / series["evaluation"] / run / RECORD_FILE, series["series"]) for run in recorded]
+def _load_series_record(location: Path) -> dict:
+    series = json.loads(location.read_text(encoding="utf-8"))
+    if series.get("schema") != SERIES_SCHEMA:
+        raise VerdictError(
+            f"series record {location.name} has schema {series.get('schema')}, not {SERIES_SCHEMA}: "
+            "it does not hold the facts of its runs"
+        )
+    return series
 
 
-def _load_record(location: Path, series_id: str) -> dict:
-    if not location.is_file():
-        raise VerdictError(f"series '{series_id}' names run '{location.parent.name}', but its record is missing")
-    return json.loads(location.read_text(encoding="utf-8"))
-
-
-def _require_a_verdict(report: VerdictReport, runs: Path) -> VerdictReport:
+def _require_a_verdict(report: VerdictReport, results: Path) -> VerdictReport:
     if not any(evaluation.verdicts for evaluation in report.evaluations):
-        raise VerdictError(f"no series for statement {report.statement} in {runs}/: conduct an evaluation first")
+        raise VerdictError(f"no series for statement {report.statement} in {results}/: conduct an evaluation first")
     return report
 
 
@@ -164,8 +163,9 @@ def build_evaluation_verdicts(
     )
 
 
-def verdict_of_series(evaluation: Evaluation, series: dict, records: list[dict]) -> Verdict:
+def verdict_of_series(evaluation: Evaluation, series: dict) -> Verdict:
     """Apply the rule to a complete series; say why where it cannot be applied."""
+    records = [run for run in series["runs"] if run["run"] is not None]
     tallies = tuple(tally(variant.label, variant.title, series, records) for variant in evaluation.variants)
     answer, label, note = _answer_label_note(tallies, recorded=len(records), planned=len(series["runs"]))
     return Verdict(

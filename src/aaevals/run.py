@@ -1,4 +1,9 @@
-"""One run: a subject works on one variant in a session and a workspace of its own."""
+"""One run: a subject works on one variant in a session and a workspace of its own.
+
+A run leaves its record and the subject's files on the machine that ran it,
+for a look when a result surprises. They are not published: the repository
+keeps the facts of a run in the record of its series.
+"""
 
 from __future__ import annotations
 
@@ -81,7 +86,7 @@ def resolve_evaluation(reference: str, evaluations: Path = Path("evaluations")) 
 
 
 def store_run(directory: Path, record: dict, workspace: Path, private: dict[str, str]) -> None:
-    """Keep the record and the subject's files, so the run can be checked or judged again."""
+    """Keep the record and the subject's files on this machine, for a look when a result surprises."""
     directory.mkdir(parents=True)
     shutil.copytree(workspace, directory / OUTPUT_DIRECTORY)
     redact_files(directory / OUTPUT_DIRECTORY, private)

@@ -9,9 +9,12 @@
 
 All but `validate` print one JSON object. `check` exits with 0 for pass and 1
 for fail. `plan` exits with 0 once the series is stored; `next` and `run` exit
-with 0 once a run record is stored, whatever it says; `verdict` exits with 0
+with 0 once the run is recorded, whatever it says; `verdict` exits with 0
 once the report is written. All exit with 2 when they could not do their work
 at all.
+
+`results/` holds the series records the repository keeps. `runs/` holds the
+local files of runs -- the subject's files among them -- and is not committed.
 """
 
 from __future__ import annotations
@@ -60,19 +63,20 @@ def _parser() -> argparse.ArgumentParser:
     plan.add_argument("evaluation", help="an evaluation's ID or its directory")
     plan.add_argument("--repetitions", type=int, default=DEFAULT_REPETITIONS, help="runs per variant")
     _add_subject_and_limits(plan)
-    _add_runs(plan)
+    _add_results(plan)
     plan.set_defaults(run=_plan)
 
     following = commands.add_parser("next", help="conduct the next planned run of a series")
     following.add_argument("series", help="the series' ID, as `plan` printed it")
     _add_base(following)
+    _add_results(following)
     _add_runs(following)
     following.set_defaults(run=_next)
 
-    verdict = commands.add_parser("verdict", help="derive the verdicts of a statement from its run records")
+    verdict = commands.add_parser("verdict", help="derive the verdicts of a statement from its series records")
     verdict.add_argument("statement", help="the statement's ID, for example S-001")
     verdict.add_argument("--verdicts", type=Path, default=Path("verdicts"), help="where verdict reports are written")
-    _add_runs(verdict)
+    _add_results(verdict)
     verdict.set_defaults(run=_verdict)
 
     run = commands.add_parser("run", help="conduct one blind run and store its record")
@@ -102,8 +106,12 @@ def _add_base(command: argparse.ArgumentParser) -> None:
     command.add_argument("--base", type=Path, default=Path(tempfile.gettempdir()), help="where blind workspaces live")
 
 
+def _add_results(command: argparse.ArgumentParser) -> None:
+    command.add_argument("--results", type=Path, default=Path("results"), help="where series records are stored")
+
+
 def _add_runs(command: argparse.ArgumentParser) -> None:
-    command.add_argument("--runs", type=Path, default=Path("runs"), help="where run records and series are stored")
+    command.add_argument("--runs", type=Path, default=Path("runs"), help="where the local files of runs are kept")
 
 
 def _validate(options: argparse.Namespace) -> int:
@@ -155,7 +163,7 @@ def _plan(options: argparse.Namespace) -> int:
             resolve_evaluation(options.evaluation),
             model=options.model,
             harness=options.harness,
-            runs=options.runs,
+            results=options.results,
             repetitions=options.repetitions,
             budget_usd=options.budget,
             timeout_seconds=options.timeout,
@@ -168,7 +176,9 @@ def _plan(options: argparse.Namespace) -> int:
 
 def _next(options: argparse.Namespace) -> int:
     try:
-        result = conduct_next(options.series, runs=options.runs, base=options.base, harnesses=HARNESSES)
+        result = conduct_next(
+            options.series, results=options.results, runs=options.runs, base=options.base, harnesses=HARNESSES
+        )
     except (DefinitionError, ToolMissingError, NotBlindError, SeriesError) as error:
         return _error(error)
     print(json.dumps(result))
@@ -177,8 +187,8 @@ def _next(options: argparse.Namespace) -> int:
 
 def _verdict(options: argparse.Namespace) -> int:
     try:
-        report = derive_report(options.statement, runs=options.runs)
-        location = write_report(report, options.verdicts, options.runs)
+        report = derive_report(options.statement, results=options.results)
+        location = write_report(report, options.verdicts, options.results)
     except (DefinitionError, VerdictError) as error:
         return _error(error)
     print(json.dumps({"statement": report.statement, "report": str(location), "verdicts": _verdict_lines(report)}))

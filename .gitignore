@@ -3,3 +3,6 @@ __pycache__/
 *.egg-info/
 .venv/
 build/
+
+# Local files of runs: the subject's files and the full record. Not published.
+runs/

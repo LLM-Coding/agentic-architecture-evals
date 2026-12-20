@@ -1,7 +1,11 @@
-"""A series: the planned runs of one evaluation for one subject.
+"""A series: the planned runs of one evaluation for one subject, and what they came to.
 
 The script owns the plan. The conductor asks for the next run until none
 remains; it never decides which variant runs, or how often.
+
+The series record is all the repository keeps of a series: for every run the
+facts a script measured. The files a subject wrote stay on the machine that
+ran it.
 """
 
 from __future__ import annotations
@@ -17,8 +21,7 @@ from aaevals.definition import Evaluation
 from aaevals.harness import Harness
 from aaevals.run import RECORD_FILE, RunRequest, conduct_run, resolve_evaluation, run_directory
 
-SERIES_SCHEMA = 1
-SERIES_DIRECTORY = "series"
+SERIES_SCHEMA = 2
 DEFAULT_REPETITIONS = 4
 _SERIES_ID = re.compile(r"[0-9A-Za-z-]+")
 
@@ -38,7 +41,7 @@ def plan_series(
     evaluation: Evaluation,
     model: str,
     harness: str,
-    runs: Path,
+    results: Path,
     repetitions: int = DEFAULT_REPETITIONS,
     budget_usd: float = 2.0,
     timeout_seconds: int = 900,
@@ -46,39 +49,40 @@ def plan_series(
 ) -> dict:
     """Fix which runs make up the series, before the first of them starts."""
     series = build_series(evaluation, model, harness, repetitions, budget_usd, timeout_seconds, clock())
-    store_series(series, runs)
+    store_series(series, results)
     return series
 
 
 def conduct_next(
     series_id: str,
+    results: Path,
     runs: Path,
     base: Path,
     harnesses: Mapping[str, Callable[[], Harness]],
     evaluations: Path = Path("evaluations"),
     clock: Callable[[], datetime] = _utc_now,
 ) -> dict:
-    """Conduct the next planned run, and note in the series that its place is taken."""
-    series = load_series(series_id, runs)
+    """Conduct the next planned run, and write its facts into the series record."""
+    series = load_series(series_id, results)
     position = next_position(series)
     evaluation = resolve_evaluation(series["evaluation"], evaluations)
     request = run_request(series, position, evaluation, runs, base)
     record = conduct_run(request, harness_of(series, harnesses), clock)
     series = with_run(series, position, record)
-    store_series(series, runs)
+    store_series(series, results)
     return summary(series, record, runs)
 
 
-def load_series(series_id: str, runs: Path) -> dict:
+def load_series(series_id: str, results: Path) -> dict:
     """Find a series by its ID, whatever evaluation it belongs to."""
-    candidates = sorted(runs.glob(f"*/{SERIES_DIRECTORY}/{series_id}.json")) if _SERIES_ID.fullmatch(series_id) else []
+    candidates = sorted(results.glob(f"*/{series_id}.json")) if _SERIES_ID.fullmatch(series_id) else []
     if not candidates:
-        raise SeriesError(f"no series '{series_id}' in {runs}/")
+        raise SeriesError(f"no series '{series_id}' in {results}/")
     return json.loads(candidates[0].read_text(encoding="utf-8"))
 
 
-def store_series(series: dict, runs: Path) -> None:
-    location = series_file(series, runs)
+def store_series(series: dict, results: Path) -> None:
+    location = series_file(series, results)
     location.parent.mkdir(parents=True, exist_ok=True)
     location.write_text(json.dumps(series, indent=2) + "\n", encoding="utf-8")
 
@@ -116,8 +120,8 @@ def build_series(
     }
 
 
-def series_file(series: dict, runs: Path) -> Path:
-    return runs / series["evaluation"] / SERIES_DIRECTORY / f"{series['series']}.json"
+def series_file(series: dict, results: Path) -> Path:
+    return results / series["evaluation"] / f"{series['series']}.json"
 
 
 def next_position(series: dict) -> int:
@@ -153,8 +157,26 @@ def harness_of(series: dict, harnesses: Mapping[str, Callable[[], Harness]]) -> 
 
 def with_run(series: dict, position: int, record: dict) -> dict:
     """A broken run takes its place like any other: it is recorded, not repeated."""
-    taken = {"variant": record["variant"], "run": record["run"], "status": record["status"]}
+    taken = run_facts(record)
     return series | {"runs": [taken if index == position else planned for index, planned in enumerate(series["runs"])]}
+
+
+def run_facts(record: dict) -> dict:
+    """What the repository keeps of a run: facts a script measured.
+
+    It keeps no file the subject wrote, no command it ran, and no list of its tools.
+    """
+    return {
+        "variant": record["variant"],
+        "run": record["run"],
+        "status": record["status"],
+        "failure": record["failure"],
+        "check": record["check"],
+        "started_at": record["started_at"],
+        "finished_at": record["finished_at"],
+        "subject": {key: record["subject"][key] for key in ("harness", "harness_version", "model", "models_used")},
+        "usage": record["usage"],
+    }
 
 
 def summary(series: dict, record: dict, runs: Path) -> dict:
