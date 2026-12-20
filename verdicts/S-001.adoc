@@ -4,7 +4,7 @@
 
 Practice under test:: Write agent-facing documents in AsciiDoc instead of Markdown.
 
-A script derived every verdict below from the run records it links to.
+A script derived every verdict below from the series record it links to.
 
 == S-001-E01: Edit a shared paragraph
 
@@ -25,10 +25,10 @@ Markdown 79,720
 |2026-12-20
 |===
 
-.Run records
-* Series link:../runs/S-001-E01/series/20261220T103013Z-2ab0.json[20261220T103013Z-2ab0], Claude Code 2.1.353 with claude-haiku-5-5
-** AsciiDoc: link:../runs/S-001-E01/20261220T103017Z-dc0e/record.json[pass], link:../runs/S-001-E01/20261220T103032Z-2e8a/record.json[pass], link:../runs/S-001-E01/20261220T103046Z-5dda/record.json[pass], link:../runs/S-001-E01/20261220T103101Z-4475/record.json[pass]
-** Markdown: link:../runs/S-001-E01/20261220T103026Z-2ee3/record.json[pass], link:../runs/S-001-E01/20261220T103040Z-b14c/record.json[pass], link:../runs/S-001-E01/20261220T103055Z-b65d/record.json[pass], link:../runs/S-001-E01/20261220T103109Z-def9/record.json[pass]
+.Runs
+* Series link:../results/S-001-E01/20261220T103013Z-2ab0.json[20261220T103013Z-2ab0], Claude Code 2.1.353 with claude-haiku-5-5
+** AsciiDoc: pass, pass, pass, pass
+** Markdown: pass, pass, pass, pass
 
 == How to read a verdict
 
@@ -37,5 +37,6 @@ Label:: _Stable_: every run of one variant passes and every run of the other fai
 Runs passed:: Passed runs of all checked runs. A broken run has no check result, because its session did not run to its end. It is counted, and it does not enter the label.
 Mean tokens per run:: All tokens the harness reports for the subject's session: input, cache writes, cache reads, and output. The mean covers the completed runs.
 Date:: The day of the runs. A verdict ages with its harness version and its model.
+Runs:: The link leads to the series record: the facts of every run, as a script measured them. The files a subject wrote are not published. Who doubts a verdict conducts the evaluation again.
 
 Four runs per variant show only clear effects.
