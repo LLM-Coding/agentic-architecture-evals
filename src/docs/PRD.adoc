@@ -1,0 +1,291 @@
+= Agentic Architecture Evals: Product Requirements Document
+:toc: left
+:toclevels: 2
+:sectnums:
+:icons: font
+
+[horizontal]
+Status:: Draft 0.1 -- first capture of the kickoff discussion, not yet reviewed
+Date:: 2026-12-20
+Owner:: Ralf D. Müller
+Home:: iSAQB working group (planned); open repository; English only
+Working title:: _Agentic Architecture Evals_ -- the name is not decided
+
+NOTE: Items marked *[A]* are assumptions or proposals added while writing.
+The working group confirms or replaces them.
+
+== Problem: agentic practice runs on belief, not evidence
+
+Teams adopt agents, skills, and spec-driven development frameworks because others do.
+Few check whether the practice changes the outcome.
+That is cargo cult.
+
+Models and harnesses improve fast.
+A framework that helped last year may add nothing today, because the harness already works that way.
+Nobody notices, because nobody measures.
+
+Architects therefore cannot answer simple questions with evidence:
+
+* Does AsciiDoc serve an agent better than Markdown?
+* Do EARS requirements beat Gherkin specifications?
+* Does an arc42 structure help an agent?
+* Does a tool such as Bausteinsicht pay off?
+* Does the answer change with a cheaper model or another harness?
+
+The thesis behind this work: when agents write the code, software architecture becomes the main lever for building software safely.
+A thesis this strong needs an evidence base.
+This product builds it.
+
+== Goals
+
+[cols="1,3,5"]
+|===
+|ID |Goal |Meaning
+
+|G1 |Turn claims into testable statements
+|A claim such as "Markdown vs. AsciiDoc" becomes a statement with a defined experiment behind it.
+
+|G2 |Evaluate automatically
+|A script decides the outcome. No human judge -- it only slows the work down.
+
+|G3 |Evaluate across harnesses and models
+|The same evaluation runs unchanged on Claude Code, Kiro, GitHub Copilot, and others, each with several models.
+
+|G4 |Deliver differentiated verdicts
+|A verdict says where a practice helps, where it does not, and why.
+
+|G5 |Make every result reproducible
+|Anyone can rerun an evaluation with their own harness and model and compare.
+
+|G6 |Make cost visible
+|Each result carries its token cost, so readers can trade capability against price.
+|===
+
+=== Non-goals
+
+* Not a general coding benchmark. Practices are the subject; harness and model are dimensions.
+* Not scientific-grade statistics. Four consistent runs suffice for a general statement.
+* No new method or framework. We test existing practice.
+
+== Personas
+
+[cols="2,3,4"]
+|===
+|Persona |Wants to |Needs from the product
+
+|Architect in a project
+|Decide which practices to adopt for agentic work
+|A verdict that fits their context: model tier, harness, kind of task
+
+|Evaluation author (working group member)
+|Turn a claim into an evaluation
+|A simple format and a short path from idea to first run
+
+|Reproducer (anyone outside the group)
+|Verify a published result, or rerun it with another harness or model
+|Documented setup, pinned versions, raw run data
+
+|Tool or method author
+|Learn whether their tool helps agents
+|A fair, published evaluation -- including a result of "no benefit"
+|===
+
+== Impact map: every deliverable serves one goal
+
+[plantuml, impact-map, svg]
+----
+@startmindmap
+* Architects choose agentic\npractices by evidence
+** Evaluation author
+*** contributes statements and evaluations
+**** Statement catalog
+**** Evaluation format
+**** Contribution guide
+** Reproducer
+*** reruns and confirms results
+**** Runner
+**** Harness adapters
+**** Run records with pinned versions
+** Architect
+*** adopts or drops practices by verdict
+**** Verdict reports
+**** Result matrix
+** Tool or method author
+*** improves the tool from results
+**** Per-tool evaluations
+**** Published null results
+@endmindmap
+----
+
+== Ubiquitous language
+
+Harness:: The agent runtime around a model, such as Claude Code, Kiro, or GitHub Copilot.
+Subject:: The harness-model pair under evaluation.
+Statement:: A claim about agentic practice, written so it can be tested.
+It names the practice, the context, and the suspected mechanism *[A]*.
+Evaluation:: One automated experiment that tests a statement in one context.
+It consists of a task, variants, and a check.
+A statement may need several evaluations.
+Task:: The work handed to the agent, plus the workspace it starts from.
+Variant:: One condition of the experiment.
+A _comparison_ statement has two variants (A vs. B).
+A _benefit_ statement compares the practice against a _baseline_: the bare harness without it *[A]*.
+Check:: A script that scores the result of a run without human help.
+Run:: One execution of one variant by one subject.
+Verdict:: The answer to a statement, derived from the runs: per context and subject, with a stability label and token cost.
+
+== The product turns a statement into a verdict
+
+. An author writes a statement and one or more evaluations for it.
+. The evaluation runs for each variant on each subject, four times by default.
+. The check scores each run. Token usage is recorded.
+. The product derives a verdict and publishes it together with the run records.
+
+The verdict is the product's main output.
+An illustrative example -- the target shape, _not_ a measured result:
+
+....
+S-001  Markdown vs. AsciiDoc
+
+Context                 Verdict            Label    Mechanism
+General instructions    Markdown better    stable   simpler syntax
+Architecture docs       AsciiDoc better    stable   includes, embedded diagrams
+....
+
+Across all statements the verdicts form a matrix of statement x harness x model, with token cost as its own measure.
+The matrix answers two cross-cutting questions:
+
+* *Model tier:* which practices do top models no longer need, and which do cheaper or older models still need?
+* *Harness:* do the harnesses differ on the same evaluation, or are they equally strong?
+
+== Measurement rules
+
+. *Checks are automated.* Prefer deterministic checks: tests pass, a file validates, a diagram compiles, an answer matches.
+. *No human judge.* An LLM judge is allowed only where no deterministic check exists, and the verdict says so *[A]*.
+. *Four runs per variant and subject by default.* Fewer where the outcome is evidently deterministic. More is not required.
+. *Stable or fragile.* _Stable_: all runs point the same way. _Fragile_: the runs flip. Fragile is a result, not a failure.
+. *"No difference" is a valid verdict.* It is the expected result wherever the harness already does what the practice prescribes.
+. *Each run records* the check result, token usage, harness version, model ID, and date.
+. *The check is fixed before the first run.* Null and negative results are published *[A]*.
+. *Verdicts age.* Each carries its date and versions; reruns with new models are expected *[A]*.
+
+== Statement taxonomy and initial backlog
+
+The taxonomy cuts by what varies: format, method, context technique, tooling, process framework.
+It is a working draft; we revise it as statements arrive.
+The wording below is a first draft too -- each statement is sharpened when its first evaluation is written.
+
+[cols="1,2,6"]
+|===
+|ID |Category |Statement to test
+
+|S-001 |Format |Markdown vs. AsciiDoc for agent-facing documents
+|S-002 |Method |EARS requirements vs. Gherkin specifications
+|S-003 |Method |arc42-structured architecture documentation vs. unstructured documentation
+|S-004 |Method |req42-structured requirements vs. unstructured requirements
+|S-005 |Context technique |Semantic Anchors vs. plain instructions
+|S-006 |Context technique |Semantic Contracts vs. plain instructions
+|S-007 |Tooling |docToolchain AsciiDoc Linter vs. bare harness
+|S-008 |Tooling |docToolchain Bausteinsicht vs. bare harness
+|S-009 |Tooling |docToolchain dacli vs. bare harness *[A]* -- tool name was unclear in the kickoff; confirm
+|S-010 |Process framework |Spec-driven development frameworks vs. bare harness
+|===
+
+== Scope
+
+[cols="1,6"]
+|===
+|Priority |Capability
+
+|Must |Statement catalog with taxonomy
+|Must |Harness-neutral evaluation format: task, variants, check
+|Must |Runner that executes an evaluation for a subject, with one thin adapter per harness *[A]*
+|Must |Run records stored as data in the repository
+|Must |Verdict report generated from the run records, with stability label
+|Should |Token cost in every verdict
+|Should |Matrix view across statements, harnesses, and models
+|Should |Contribution guide for new statements and evaluations
+|Could |Published results site
+|Could |LLM-judge checks
+|Won't (now) |Human-judged evaluations
+|Won't (now) |Statistical significance testing
+|Won't (now) |Hosted service -- everyone runs evaluations with their own accounts *[A]*
+|===
+
+== First slice: a walking skeleton proves the chain end to end
+
+The first slice runs one statement through every step and does almost nothing else.
+Later slices widen the matrix; they do not rebuild the chain.
+
+[cols="2,3,3,3,3,3"]
+|===
+| |State claim |Define evaluation |Run |Check |Report
+
+|*Slice 1*
+|S-001
+|One evaluation, two variants
+|One harness, one model, four runs
+|One deterministic check
+|Plain-text verdict with stability label
+
+|*Slice 2*
+|--
+|Second context for S-001
+|Second harness, second model
+|Token usage recorded
+|Matrix with token cost
+
+|*Slice 3*
+|One benefit statement, e.g. S-010
+|Evaluation with baseline variant
+|Same matrix
+|--
+|A person outside the group reproduces a result
+|===
+
+== Success criteria
+
+. S-001 has a published verdict from at least two harnesses and two models *[A]*.
+. A person outside the working group reproduces a published result using only the repository documentation.
+. A new evaluation needs no change to the runner -- only task, variants, and check.
+. A new harness needs one adapter and no change to any evaluation.
+. Every verdict links to the run records that produced it.
+. No verdict depends on a human judge.
+
+== Risks
+
+[cols="1,4,5"]
+|===
+|ID |Risk |Mitigation
+
+|R1 |A harness offers no headless mode or no token reporting
+|Spike per harness before building its adapter
+
+|R2 |Not every harness offers every model; the matrix stays sparse
+|Report the sparse matrix as it is; compare only what exists
+
+|R3 |A check measures the wrong thing and the verdict misleads
+|Name the mechanism in the statement; review each check in the working group
+
+|R4 |Verdicts go stale as models and harnesses change
+|Date and versions on every verdict; keep reruns cheap
+
+|R5 |Token cost grows with statements x subjects x variants x runs
+|Small tasks; small first matrix; contributors run with their own accounts
+
+|R6 |Authors evaluate their own tools; readers doubt the results
+|Open repository; checks fixed before runs; null results published
+
+|R7 |Four runs detect only clear effects
+|Say so in every verdict; never claim more than the runs show
+|===
+
+== Open questions
+
+. *Who conducts an evaluation?* A script (runner with adapters), or an agent that follows a written protocol? This decides the architecture.
+. *Which harnesses and models form the first matrix?*
+. *What exactly makes a comparison stable?* Proposal: every run of one variant passes and every run of the other fails, or all runs of both agree.
+. *Is an LLM judge acceptable* where no deterministic check exists?
+. *Where do runs execute, and who pays?* Local machines, CI, sponsored accounts?
+. *Where does the repository live, and under which license?*
+. *Does the taxonomy hold?* Review after the first three statements.
