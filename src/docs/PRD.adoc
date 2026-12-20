@@ -5,7 +5,7 @@
 :icons: font
 
 [horizontal]
-Status:: Draft 0.4 -- kickoff discussion, first decisions, and the lessons of spike 001
+Status:: Draft 0.5 -- kickoff discussion, first decisions, the lessons of spike 001, and the first two stories
 Date:: 2026-12-20
 Owner:: Ralf D. Müller
 Home:: iSAQB working group (planned); open repository `LLM-Coding/agentic-architecture-evals`; English only
@@ -125,7 +125,7 @@ It performs the task.
 Protocol:: The written instruction an agent follows to conduct an evaluation.
 It is the same for every harness.
 Conductor:: The agent that follows the protocol.
-It prepares each run, starts a fresh session for the subject, calls the check, and stores the run record.
+It calls the scripts that prepare each run, start a fresh session for the subject, check the result, and store the run record.
 It never performs the task itself.
 The conductor is always a strong model, whatever the subject's model is.
 Statement:: A claim about agentic practice, written so it can be tested.
@@ -151,7 +151,7 @@ Verdict:: The answer to a statement, derived from the runs: per context and subj
 . The check scores each run. Token usage is recorded.
 . The product derives a verdict and publishes it together with the run records.
 
-No runner program and no harness adapter stand between the person and the evaluation.
+The person runs no program of their own: the agent calls the repository's scripts.
 The whole interface is one instruction, for example:
 
 ....
@@ -183,12 +183,12 @@ The matrix answers two cross-cutting questions:
 . *Four runs per variant and subject by default.* Fewer where the outcome is evidently deterministic. More is not required.
 . *Stable or fragile.* _Stable_: every run of one variant passes and every run of the other fails, or all runs of both variants agree. Everything else is _fragile_. Fragile is a result, not a failure.
 . *"No difference" is a valid verdict.* It is the expected result wherever the harness already does what the practice prescribes.
-. *Each run records* the check result, token usage, harness version, model ID, and date. Token usage means the subject's session; the conductor's own usage is overhead *[A]*. The run record keeps the subject's output, so a later judge can re-judge without new runs *[A]*.
+. *Each run records* the check result, token usage, harness version, model ID, and date. Token usage means the subject's session; the conductor's own usage is overhead *[A]*. The run record keeps the subject's final files, so a later judge can re-judge without new runs. It holds chosen fields, not the harness's raw output, which can carry data of the account that ran it *[A]*.
 . *The check is fixed before the first run.* Null and negative results are published *[A]*.
 . *Verdicts age.* Each carries its date and versions; reruns with new models are expected *[A]*.
 . *Runs are isolated.* Each run gets its own session with a fresh context. The conductor never performs the task in its own context.
 . *Runs are blind.* Nothing in a run's workspace reveals the evaluation, the statement, or the variant. The directory name is neutral, and an `AGENTS.md` in the workspace carries no evaluation context. The workspace lies outside this repository, in a parent directory of its own, and no directory above it holds an instruction file: Claude Code loads such files from parent directories too (xref:spikes/001-fresh-session-claude-code.adoc[spike 001]).
-. *Scripts own the facts.* Every step that can be scripted is a script the conductor calls: workspace setup, check, run record. The agent never writes a result by hand.
+. *Scripts own the facts.* Every step that can be scripted is a script the conductor calls: workspace setup, session start, check, run record. The agent never writes a result by hand.
 . *One instruction file for all harnesses.* Instructions live in `AGENTS.md`. Harness-specific files such as `CLAUDE.md` are not used.
 
 == Statement taxonomy and initial backlog
@@ -222,7 +222,7 @@ The wording below is a first draft too -- each statement is sharpened when its f
 |Must |Statement catalog with taxonomy
 |Must |Harness-neutral evaluation format: task, variants, check
 |Must |Evaluation protocol: one written instruction that an agent in any harness follows to conduct an evaluation
-|Must |Scripts for every step that can be scripted: workspace setup, check, run record
+|Must |Scripts for every step that can be scripted: workspace setup, session start, check, run record
 |Must |Run records stored as data in the repository
 |Must |Verdict report generated from the run records, with stability label
 |Should |Token cost in every verdict
@@ -272,7 +272,7 @@ Later slices widen the matrix; they do not rebuild the chain.
 . S-001 has a published verdict from all three first harnesses: GitHub Copilot, Claude Code, and AWS Kiro.
 . A person outside the working group reproduces a published result with the repository and one instruction to their agent.
 . A new evaluation needs no change to the protocol -- only task, variants, and check.
-. A new harness needs no new code: its agent follows the same protocol.
+. A new harness needs one small module that starts a session and reads its output, or a conductor that starts the session by hand. No evaluation changes *[A]*.
 . Every verdict links to the run records that produced it.
 . No verdict depends on a human judge.
 

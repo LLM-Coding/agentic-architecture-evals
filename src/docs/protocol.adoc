@@ -1,0 +1,66 @@
+= Protocol: how to conduct an evaluation
+:sectnums:
+:icons: font
+
+You are the _conductor_: the agent that runs an evaluation.
+You run it; you never take part in it.
+The terms come from the xref:PRD.adoc[PRD].
+
+== Before you start
+
+. You work in Claude Code. In another harness, stop: no script starts a subject's session there yet. Say so.
+. You are a strong model. A weak conductor blurs the result.
+. Your working directory is the root of this repository.
+. `python -m aaevals validate` prints `ok` for the evaluation.
+
+== Rules
+
+. *Never do the subject's task yourself.* Do not open, read, or edit a run's workspace.
+. *Never write or change a run record.* Scripts own the facts.
+. *Never repair a run, and never repeat one to get another result.* Report what happened.
+. *Tell the subject nothing.* The script hands over the task and nothing else.
+
+== One run
+
+[source,bash]
+----
+python -m aaevals run <evaluation> --variant <label> --model <model>
+----
+
+`<evaluation>`:: The evaluation's ID, for example `S-001-E01`.
+`<label>`:: One of the evaluation's variants.
+`<model>`:: The subject's model, exactly as the person named it.
+
+The script prepares a blind workspace, starts a fresh session for the subject, checks the result, and stores the run record under `runs/`.
+It prints one JSON object:
+
+[source,json]
+----
+{"run": "20261220T101500Z-ab12", "outcome": "pass", "record": "runs/S-001-E01/20261220T101500Z-ab12/record.json"}
+----
+
+`pass` and `fail` are both results.
+Neither is an error, and neither is yours to fix.
+
+=== Where the workspace lives
+
+The script puts each workspace into a parent directory of its own below the system's temporary directory.
+Pass `--base <directory>` to choose another place when the script refuses to start, or when the temporary directory is a scratchpad folder of your harness: Claude Code loads no instruction file there.
+The base must lie outside every repository, with no `AGENTS.md` and no `CLAUDE.md` in it or above it.
+
+=== When the script reports an error
+
+[source,json]
+----
+{"outcome": "error", "message": "the run would not be blind: the workspace lies inside the repository"}
+----
+
+No run happened, or the subject's session broke.
+Pass on the message.
+Change `--base` if the message asks for it; change nothing else.
+
+== Report
+
+Tell the person three things: the run's ID, its outcome, and where its record lies.
+Do not interpret a single run.
+Commit a run record only when the person asked you to.
