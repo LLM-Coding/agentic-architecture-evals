@@ -5,8 +5,8 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
-from aaevals.check import PASS, check_workspace
-from aaevals.definition import DefinitionError, Evaluation, load_evaluation, load_statement
+from aaevals.check import PASS, check_workspace, hidden_tests
+from aaevals.definition import DefinitionError, Evaluation, ProjectCheck, load_evaluation, load_statement
 from aaevals.workspace import apply_reference, prepare_workspace
 
 
@@ -73,6 +73,11 @@ def _revealed(name: str, telltales: list[str]) -> str | None:
 
 def _check_problems(evaluation: Evaluation) -> list[str]:
     """The check must fail an untouched workspace and pass the reference solution."""
+    if isinstance(evaluation.check, ProjectCheck):
+        try:
+            hidden_tests(evaluation)
+        except DefinitionError as error:
+            return [str(error).removeprefix(f"{evaluation.id}: ")]
     problems = []
     for variant in evaluation.variants:
         if not evaluation.variant_directory(variant.label).is_dir():

@@ -70,6 +70,15 @@ def test_document_the_subject_is_to_write_needs_only_a_reference_solution(reposi
     assert problems(repository, evaluation_directory) == []
 
 
+def test_project_check_without_its_hidden_tests_is_a_problem(repository, evaluation_directory):
+    """Traces: issue #14. The tests of a project check lie beside the definition."""
+    definition = evaluation_directory / "evaluation.toml"
+    facts = definition.read_text()[definition.read_text().index("[check]") :]
+    definition.write_text(definition.read_text().replace(facts, '[check]\nkind = "project"\ntests = "check/tests"\n'))
+
+    assert problems(repository, evaluation_directory) == ["S-900-E01: the hidden tests check/tests/ are missing"]
+
+
 def test_check_that_passes_an_untouched_workspace_is_a_problem(repository, evaluation_directory):
     write(evaluation_directory / "variants" / "single" / "handbook.md", "The house has a green door.\n")
 

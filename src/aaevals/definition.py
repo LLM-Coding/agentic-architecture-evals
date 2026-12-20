@@ -76,6 +76,24 @@ class PageCheck:
 
 
 @dataclass(frozen=True)
+class ImportRule:
+    """A module that must not import certain others. The rule says which decision that keeps."""
+
+    module: str
+    forbidden: tuple[str, ...]
+    rule: str
+
+
+@dataclass(frozen=True)
+class ProjectCheck:
+    """Hidden tests and import rules for a change to code. The tests lie in the evaluation's directory."""
+
+    tests: str
+    timeout_seconds: int = 120
+    imports: tuple[ImportRule, ...] = ()
+
+
+@dataclass(frozen=True)
 class Withdrawal:
     """An evaluation found faulty: it gets no new run, and its series get no verdict."""
 
@@ -91,7 +109,7 @@ class Evaluation:
     title: str
     prompt: str
     variants: tuple[Variant, ...]
-    check: FactCheck | PageCheck
+    check: FactCheck | PageCheck | ProjectCheck
     directory: Path
     withdrawn: Withdrawal | None = None
 
@@ -177,14 +195,16 @@ def _parse_variant(label: str, table: dict, where: str) -> Variant:
     return Variant(
         label=label,
         title=_text(table, "title", where, section),
-        documents=_texts(table, "documents", where, section),
+        documents=_texts(table, "documents", where, section, required=False),
     )
 
 
-def _parse_check(table: dict, where: str) -> FactCheck | PageCheck:
+def _parse_check(table: dict, where: str) -> FactCheck | PageCheck | ProjectCheck:
     kind = _text(table, "kind", where, "[check]")
     if kind == "page":
         return _parse_page_check(table, where)
+    if kind == "project":
+        return _parse_project_check(table, where)
     if kind != "facts":
         raise DefinitionError(f"{where}: [check] has unknown kind '{kind}'")
     check = FactCheck(
@@ -194,6 +214,24 @@ def _parse_check(table: dict, where: str) -> FactCheck | PageCheck:
     for pattern in check.must_contain + check.must_not_contain:
         _require_regular_expression(pattern, where)
     return check
+
+
+def _parse_project_check(table: dict, where: str) -> ProjectCheck:
+    timeout = table.get("timeout_seconds", 120)
+    if not isinstance(timeout, int) or timeout < 1:
+        raise DefinitionError(f"{where}: [check] needs 'timeout_seconds' as a whole number of seconds")
+    return ProjectCheck(
+        tests=_text(table, "tests", where, "[check]"),
+        timeout_seconds=timeout,
+        imports=tuple(
+            ImportRule(
+                module=_text(rule, "module", where, "[[check.imports]]"),
+                forbidden=_texts(rule, "forbidden", where, "[[check.imports]]"),
+                rule=_text(rule, "rule", where, "[[check.imports]]"),
+            )
+            for rule in table.get("imports", [])
+        ),
+    )
 
 
 def _parse_page_check(table: dict, where: str) -> PageCheck:

@@ -5,10 +5,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from aaevals.definition import Evaluation, FactCheck, PageCheck
+from aaevals.definition import DefinitionError, Evaluation, FactCheck, PageCheck, ProjectCheck
 from aaevals.facts import fact_violations
 from aaevals.page import outline
 from aaevals.pagecheck import page_violations
+from aaevals.projectcheck import project_violations
 from aaevals.rendering import Rendered, RenderError, html_to_text, render
 
 PASS = "pass"
@@ -22,15 +23,26 @@ class CheckResult:
 
 
 def check_workspace(evaluation: Evaluation, variant_label: str, workspace: Path) -> CheckResult:
-    """Render the variant's documents in the workspace and hold them against the check.
+    """Hold the workspace against the check of the evaluation.
 
-    A document the subject did not write, deleted, or broke is a violation,
-    not an error: the run happened, and its result is wrong.
+    What the subject did not write, deleted, or broke is a violation, not an
+    error: the run happened, and its result is wrong.
     """
     variant = evaluation.variant(variant_label)
-    rendered, unreadable = _render_documents(variant.documents, workspace)
-    violations = unreadable + check_violations(rendered, evaluation.check)
+    if isinstance(evaluation.check, ProjectCheck):
+        violations = project_violations(workspace, hidden_tests(evaluation), evaluation.check)
+    else:
+        rendered, unreadable = _render_documents(variant.documents, workspace)
+        violations = unreadable + check_violations(rendered, evaluation.check)
     return CheckResult(outcome=FAIL if violations else PASS, violations=tuple(violations))
+
+
+def hidden_tests(evaluation: Evaluation) -> Path:
+    """The tests of a project check. They lie beside the definition, outside every workspace."""
+    directory = evaluation.directory / evaluation.check.tests
+    if not directory.is_dir():
+        raise DefinitionError(f"{evaluation.id}: the hidden tests {evaluation.check.tests}/ are missing")
+    return directory
 
 
 def check_violations(rendered: dict[str, Rendered], check: FactCheck | PageCheck) -> list[str]:
