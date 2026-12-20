@@ -49,7 +49,7 @@ This product builds it.
 |A check decides the outcome. No human judge -- it only slows the work down.
 
 |G3 |Evaluate across harnesses and models
-|The same evaluation runs unchanged on GitHub Copilot, Claude Code, and AWS Kiro first, on other harnesses later, each with several models.
+|The same evaluation runs unchanged on GitHub Copilot, Claude Code, and AWS Kiro first, on other harnesses later, each with several models. Anthropic's models are the first subject models.
 
 |G4 |Deliver differentiated verdicts
 |A verdict says where a practice helps, where it does not, and why.
@@ -317,8 +317,8 @@ Later slices widen the matrix; they do not rebuild the chain.
 
 == Open questions
 
-. *Which subject models form the first matrix?*
-. *Which model judges?* The subject's own model, or one fixed judge for all subjects so that verdicts stay comparable?
+. *Which of Anthropic's models form the first matrix?* Anthropic's models come first; tiers and generations are open.
+. *Which model judges?* Proposal: the conductor's model, by default the strongest one available, but in a blind session of its own -- never in the conductor's context, which knows the variants. One judge model per verdict. Run records keep the subject's output, so a later judge can re-judge without new runs.
 . *What exactly makes a comparison stable?* Proposal: every run of one variant passes and every run of the other fails, or all runs of both agree.
 . *Where do runs execute, and who pays?* Local machines, CI, sponsored accounts?
 . *Under which license is the repository published?*
