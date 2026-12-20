@@ -6,3 +6,5 @@ Instructions for every agent that works in this repository, whatever the harness
 - Write everything in English.
 - Documentation is AsciiDoc under `src/docs/`. Start with `src/docs/PRD.adoc`.
 - Use the terms of the PRD's "Ubiquitous language" section. Do not invent synonyms.
+- Code lives in `src/aaevals/`, tests in `tests/`. Write the test first. Run `python -m pytest` before you commit.
+- Evaluations are data under `evaluations/`; `evaluations/README.adoc` explains the format. Run `python -m aaevals validate` after you change one.
