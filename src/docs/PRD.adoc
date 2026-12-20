@@ -5,7 +5,7 @@
 :icons: font
 
 [horizontal]
-Status:: Draft 0.9 -- kickoff discussion, first decisions, the lessons of spike 001, the first four stories, and the lessons of the first series
+Status:: Draft 0.10 -- kickoff discussion, first decisions, the lessons of spike 001, the first four stories, and the lessons of the first series
 Date:: 2026-12-20
 Owner:: Ralf D. Müller
 Home:: iSAQB working group (planned); open repository `LLM-Coding/agentic-architecture-evals`; English only
@@ -190,7 +190,7 @@ The matrix answers two cross-cutting questions:
 . *Four runs per variant and subject by default.* Fewer where the outcome is evidently deterministic. More is not required.
 . *Stable or fragile.* _Stable_: every run of one variant passes and every run of the other fails, or all runs of both variants agree. Everything else is _fragile_. Fragile is a result, not a failure. The variant with the higher share of passed runs is the better one; equal shares are "no difference" *[A]*.
 . *"No difference" is a valid verdict.* It is the expected result wherever the harness already does what the practice prescribes.
-. *An evaluation measures the agent's skill, not the format's capability.* Every variant can solve the task. Where one variant cannot express what the task asks, the outcome is fixed before an agent writes a character, and runs across harnesses and models add nothing.
+. *An evaluation asks whether an approach brings an advantage.* Its task states an outcome a project wants; it is not cut down to what every variant can express. Each variant reaches the outcome with all its means, the features the other lacks among them. A feature one variant lacks is a legitimate cause of a difference, not an unfair task. An earlier rule of this document said the opposite -- "an evaluation measures the agent's skill, not the format's capability" -- and was withdrawn on 2026-12-20 as an error.
 . *Each run records* the check result, token usage, harness version, model ID, and date. Token usage means the subject's session; the conductor's own usage is overhead *[A]*.
 . *The repository keeps facts, not files.* It keeps one series record per series: the facts of every run, as a script measured them. The files a subject wrote stay on the machine that ran the series, for a look when a result surprises; they are not published. Who doubts a verdict conducts the evaluation again. The price: a later judge cannot judge old runs again; it needs new ones.
 . *Published data holds no private data.* A series record holds chosen facts: no file a subject wrote, no command it ran, and nothing of the harness's raw output, which can carry data of the account that ran it. In the local files of a run, a script replaces the paths of the machine by placeholders.
@@ -230,7 +230,8 @@ The wording below is a first draft too -- each statement is sharpened when its f
 The first series of S-001 taught a lesson: its task, "Edit a shared paragraph", is too easy to tell the variants apart.
 Every run passed.
 The result stays published; the next evaluations ask for more.
-S-001 gets a second evaluation, "Write a page": headings, links, a code block, and a table with four columns.
+S-001 gets a second evaluation, "Write a page".
+Its first form asked only for what both formats can express; that form follows the withdrawn rule and is to be reworked.
 The diagram goes to S-011, because a context diagram compares two toolchains, not two document formats.
 
 == Scope

@@ -86,7 +86,8 @@ Texts are compared without regard to case and spacing.
 A page that renders with a warning fails.
 
 A document the subject is to write is missing from the variant's files; it needs only a reference solution.
-Ask only for what every variant can express: an evaluation measures the agent's skill, not the format's capability.
+State the outcome a project wants.
+Do not cut the task down to what every variant can express: an evaluation asks whether an approach brings an advantage, and a feature one variant lacks is part of the answer.
 
 == Rules
 
