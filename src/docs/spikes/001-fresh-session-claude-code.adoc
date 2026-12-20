@@ -1,0 +1,114 @@
+= Spike 001: A conductor can start fresh, blind sessions in Claude Code
+:toc: left
+:sectnums:
+:icons: font
+
+[horizontal]
+Date:: 2026-12-20
+Harness:: Claude Code 2.1.353, in a Claude Code cloud session (Linux container)
+Closes:: risk R1 of the xref:../PRD.adoc[PRD] for Claude Code; gives evidence for R11 and R12
+Spike code:: discarded, as a spike demands -- only the lessons below remain
+
+== Question
+
+Can a conductor in Claude Code start a fresh session with a chosen model in a neutral directory and read that session's token usage?
+
+== Answer: yes, with one command
+
+The conductor calls the headless CLI from its shell:
+
+[source,bash]
+----
+cd <workspace>
+env -i PATH="$PATH" HOME="$HOME" <proxy and CA variables> \
+  CLAUDE_CONFIG_DIR=<empty profile directory> \
+  claude -p "<task>" --model <model> \
+    --output-format json --no-session-persistence \
+    --permission-prompts none < /dev/null
+----
+
+The call returns one JSON record.
+It names the model that served the session and the tokens it used:
+
+[source,json]
+----
+{
+  "result": "pong",
+  "num_turns": 1,
+  "session_id": "5bef1fb2-…",
+  "total_cost_usd": 0.0015,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 7045,
+    "cache_read_input_tokens": 11901,
+    "output_tokens": 4
+  },
+  "modelUsage": { "<exact model ID>": { "costUSD": 0.0015 } }
+}
+----
+
+== Findings
+
+Each probe ran once, with the cheapest current Anthropic model unless noted.
+One run shows that something is possible; it does not show how stable it is.
+
+[cols="1,4,6"]
+|===
+|# |Probe |Result
+
+|1 |Fresh context
+|Every call gets a new session ID. With an empty profile the session reports no preferences, no memory, and no project instructions.
+
+|2 |Model choice
+|`--model` selects the model. `modelUsage` in the result names the exact model that served. Tested with the cheapest and the strongest current Anthropic model.
+
+|3 |Token usage
+|The result reports input, cache-creation, cache-read, and output tokens plus the cost, summed over all turns.
+
+|4 |Harness overhead
+|A one-word answer uses about 19,000 tokens with the default tools and about 3,700 without tools. That one-word answer cost 0.0015 USD with the cheapest model and 0.125 USD with the strongest.
+
+|5 |Work in the workspace
+|With `--permission-mode acceptEdits` the session created the requested file and nothing else.
+
+|6 |`AGENTS.md` in the workspace
+|Loaded without being asked.
+
+|7 |`CLAUDE.md` beside `AGENTS.md`
+|Only `CLAUDE.md` is loaded. A `CLAUDE.md` shadows the `AGENTS.md` in the same directory.
+
+|8 |Instruction file in the parent directory
+|Loaded -- a `CLAUDE.md`, and an `AGENTS.md` where no `CLAUDE.md` exists. Instructions leak downwards.
+
+|9 |`CLAUDE.md` in the profile directory
+|Loaded. Personal settings leak into the run. An empty profile directory prevents it.
+
+|10 |Workspace inside a Claude Code scratchpad folder
+|No instruction file is loaded at all. Claude Code guards these folders.
+
+|11 |Record of what was active
+|With `--output-format stream-json --verbose` the first event lists model, working directory, tools, MCP servers, skills, plugins, and permission mode. Even an empty profile carries 20 built-in skills and 7 built-in plugins.
+
+|12 |Shell access
+|With `acceptEdits` and the shell allowed, the session listed its parent directory and saw every sibling workspace. In the default permission mode, with nobody to answer prompts, the same command was denied. No sandbox was active.
+
+|13 |Structured answer
+|`--json-schema` returns a validated `structured_output` object. A judge session can return its verdict as data.
+|===
+
+== Lessons for the protocol
+
+. *Start each run with the headless CLI, an empty profile directory, and a scrubbed environment.* That gives a fresh context and keeps personal settings out.
+. *Give each workspace a parent directory of its own* -- outside any repository, outside scratchpad folders, with no instruction file in any directory above it.
+. *Never put a `CLAUDE.md` into a workspace.* It silences the `AGENTS.md`.
+. *Take model, tokens, and active tools from the harness's JSON,* never from the agent's own answer.
+. *Record tokens by category.* Cache reads and cache writes are priced differently, so the cost of the same run varies with the cache state.
+. *Blindness needs more than neutral names.* A subject with shell access reads what the file system lets it read. Permission settings or a sandbox must close that gap.
+. *Budget for the overhead.* The probe with the strongest model cost about 0.12 USD before any work was done.
+
+== Limits
+
+* Authentication came from the cloud session's host. On a developer machine an empty profile has no login; the token must come from the environment. Not tested.
+* The probes ran with a scrubbed environment, so that a nested session could not attach to the conductor's own session. An inherited environment was not tried.
+* One harness version, one environment, one run per probe.
+* GitHub Copilot and AWS Kiro are untested.
