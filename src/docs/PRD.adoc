@@ -5,7 +5,7 @@
 :icons: font
 
 [horizontal]
-Status:: Draft 0.5 -- kickoff discussion, first decisions, the lessons of spike 001, and the first two stories
+Status:: Draft 0.6 -- kickoff discussion, first decisions, the lessons of spike 001, and the first three stories
 Date:: 2026-12-20
 Owner:: Ralf D. Müller
 Home:: iSAQB working group (planned); open repository `LLM-Coding/agentic-architecture-evals`; English only
@@ -141,13 +141,15 @@ Check:: The automated step that scores the result of a run without human help: a
 Judge:: The model that scores a run where no script can decide.
 It is the conductor's model, by default the strongest one available, in a blind session of its own.
 Run:: One execution of one variant by one subject, in a session and a workspace of its own.
+Series:: The planned runs of one evaluation for one subject: by default four per variant, the variants taking turns.
+A script fixes the series before its first run.
 Verdict:: The answer to a statement, derived from the runs: per context and subject, with a stability label and token cost.
 
 == The product turns a statement into a verdict
 
 . An author writes a statement and one or more evaluations for it.
 . A person opens the repository in a harness with a strong model and tells the agent to conduct an evaluation for a subject model.
-. The agent -- now the conductor -- follows the protocol. For each run it prepares a blind workspace, starts a fresh session for the subject there, and calls the check afterwards. Each variant runs four times by default.
+. The agent -- now the conductor -- follows the protocol. For each run it prepares a blind workspace, starts a fresh session for the subject there, and calls the check afterwards. A script plans the series first: each variant runs four times by default.
 . The check scores each run. Token usage is recorded.
 . The product derives a verdict and publishes it together with the run records.
 
@@ -183,7 +185,9 @@ The matrix answers two cross-cutting questions:
 . *Four runs per variant and subject by default.* Fewer where the outcome is evidently deterministic. More is not required.
 . *Stable or fragile.* _Stable_: every run of one variant passes and every run of the other fails, or all runs of both variants agree. Everything else is _fragile_. Fragile is a result, not a failure.
 . *"No difference" is a valid verdict.* It is the expected result wherever the harness already does what the practice prescribes.
-. *Each run records* the check result, token usage, harness version, model ID, and date. Token usage means the subject's session; the conductor's own usage is overhead *[A]*. The run record keeps the subject's final files, so a later judge can re-judge without new runs. It holds chosen fields, not the harness's raw output, which can carry data of the account that ran it *[A]*.
+. *Each run records* the check result, token usage, harness version, model ID, and date. Token usage means the subject's session; the conductor's own usage is overhead *[A]*. The run record keeps the subject's final files, so a later judge can re-judge without new runs.
+. *Run records hold no private data.* A record holds chosen fields, never the harness's raw output, which can carry data of the account that ran it. A script replaces the paths of the machine that ran it by placeholders, in the record and in the stored files.
+. *A broken run is not a failed check.* A run whose session did not run to its end is recorded as _broken_, with the reason and without a check result. It keeps its place in the series and is not repeated.
 . *The check is fixed before the first run.* Null and negative results are published *[A]*.
 . *Verdicts age.* Each carries its date and versions; reruns with new models are expected *[A]*.
 . *Runs are isolated.* Each run gets its own session with a fresh context. The conductor never performs the task in its own context.
@@ -320,6 +324,9 @@ Later slices widen the matrix; they do not rebuild the chain.
 
 |R13 |A subject with shell access reads outside its workspace: other runs, this repository
 |Own parent directory per run for now; a sandbox once a real task needs it
+
+|R14 |A published run record carries private data of the person who ran it: account data, paths, names
+|Records hold chosen fields only; a script replaces local paths by placeholders. What a subject itself writes into its files beyond such paths is not filtered: read the records before you publish them
 |===
 
 == Open questions

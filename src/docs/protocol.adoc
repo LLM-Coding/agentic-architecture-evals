@@ -18,34 +18,82 @@ The terms come from the xref:PRD.adoc[PRD].
 . *Never do the subject's task yourself.* Do not open, read, or edit a run's workspace.
 . *Never write or change a run record.* Scripts own the facts.
 . *Never repair a run, and never repeat one to get another result.* Report what happened.
+. *Never choose which variant runs, or how often.* The series decides.
 . *Tell the subject nothing.* The script hands over the task and nothing else.
 
-== One run
+== Conduct an evaluation
+
+An evaluation is conducted as a _series_: four runs of each variant for one subject.
+
+=== Plan the series
+
+[source,bash]
+----
+python -m aaevals plan <evaluation> --model <model>
+----
+
+`<evaluation>`:: The evaluation's ID, for example `S-001-E01`.
+`<model>`:: The subject's model, exactly as the person named it.
+
+The script fixes which runs make up the series, stores the plan under `runs/`, and prints the series' ID:
+
+[source,json]
+----
+{"series": "20261220T102000Z-cd34", "evaluation": "S-001-E01", "runs": 8}
+----
+
+Plan once.
+Do not plan a second series because the first one disappoints.
+
+=== Conduct one run after the other
+
+[source,bash]
+----
+python -m aaevals next <series>
+----
+
+The script takes the next planned run, prepares a blind workspace, starts a fresh session for the subject, checks the result, and stores the run record under `runs/`.
+It prints one JSON object:
+
+[source,json]
+----
+{"series": "20261220T102000Z-cd34", "run": "20261220T102100Z-ab12", "variant": "asciidoc", "status": "completed", "outcome": "pass", "record": "runs/S-001-E01/20261220T102100Z-ab12/record.json", "remaining": 7}
+----
+
+Repeat the command until `remaining` is `0`.
+Wait for one run to end before you start the next.
+
+`pass` and `fail` are both results.
+Neither is an error, and neither is yours to fix.
+
+=== A broken run
+
+A run is _broken_ when the subject's session did not run to its end: it ran out of time or budget, or the harness failed.
+
+[source,json]
+----
+{"series": "20261220T102000Z-cd34", "run": "20261220T102500Z-ef56", "variant": "markdown", "status": "broken", "outcome": null, "record": "runs/S-001-E01/20261220T102500Z-ef56/record.json", "remaining": 3}
+----
+
+The script has recorded the run with its reason and without a check result.
+A broken run is not a `fail`, and it has taken its place in the series.
+Go on with the next run; do not repeat the broken one.
+If two runs in a row break, stop and report: the setup may be at fault.
+
+=== One run outside a series
 
 [source,bash]
 ----
 python -m aaevals run <evaluation> --variant <label> --model <model>
 ----
 
-`<evaluation>`:: The evaluation's ID, for example `S-001-E01`.
-`<label>`:: One of the evaluation's variants.
-`<model>`:: The subject's model, exactly as the person named it.
-
-The script prepares a blind workspace, starts a fresh session for the subject, checks the result, and stores the run record under `runs/`.
-It prints one JSON object:
-
-[source,json]
-----
-{"run": "20261220T101500Z-ab12", "outcome": "pass", "record": "runs/S-001-E01/20261220T101500Z-ab12/record.json"}
-----
-
-`pass` and `fail` are both results.
-Neither is an error, and neither is yours to fix.
+Use it only when the person asks for a single run, for example to try a new evaluation.
+Such a run belongs to no series.
 
 === Where the workspace lives
 
 The script puts each workspace into a parent directory of its own below the system's temporary directory.
-Pass `--base <directory>` to choose another place when the script refuses to start, or when the temporary directory is a scratchpad folder of your harness: Claude Code loads no instruction file there.
+Pass `--base <directory>` to `next` or `run` to choose another place when the script refuses to start, or when the temporary directory is a scratchpad folder of your harness: Claude Code loads no instruction file there.
 The base must lie outside every repository, with no `AGENTS.md` and no `CLAUDE.md` in it or above it.
 
 === When the script reports an error
@@ -55,12 +103,13 @@ The base must lie outside every repository, with no `AGENTS.md` and no `CLAUDE.m
 {"outcome": "error", "message": "the run would not be blind: the workspace lies inside the repository"}
 ----
 
-No run happened, or the subject's session broke.
+No run happened, and the series is as it was.
 Pass on the message.
 Change `--base` if the message asks for it; change nothing else.
 
 == Report
 
-Tell the person three things: the run's ID, its outcome, and where its record lies.
-Do not interpret a single run.
-Commit a run record only when the person asked you to.
+Tell the person the series' ID and, for each variant, how many runs passed, failed, and broke.
+Name every broken run with its reason.
+Do not interpret the numbers: the verdict is a script's work, not yours.
+Commit the run records and the series only when the person asked you to.
