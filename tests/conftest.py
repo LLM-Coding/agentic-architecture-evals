@@ -6,6 +6,9 @@ from pathlib import Path
 
 import pytest
 
+from aaevals.blind import instruction_files_above
+from aaevals.harness import SessionResult, Usage
+
 STATEMENT = """\
 id = "S-900"
 category = "Format"
@@ -66,3 +69,60 @@ def repository(tmp_path: Path) -> Path:
 @pytest.fixture
 def evaluation_directory(repository: Path) -> Path:
     return repository / "evaluations" / "S-900-E01-change-the-colour"
+
+
+USAGE = Usage(
+    input_tokens=4,
+    cache_creation_input_tokens=7260,
+    cache_read_input_tokens=30862,
+    output_tokens=182,
+    cost_usd=0.0019,
+    turns=2,
+    duration_ms=2018,
+)
+
+SOLVED = {
+    "handbook.md": "# Handbook\n\nThe house has a green door.\n",
+    "manual.md": "# Manual\n\nPaint the green door every year.\n",
+}
+
+
+class FakeHarness:
+    """A subject that edits the workspace as told, and remembers what it was given.
+
+    It is the only fake in the tests: it stands for the subject's session.
+    Like a real subject it was once denied a look at its parent directory.
+    """
+
+    def __init__(self, edits: dict[str, str] | None = None, completed: bool = True):
+        self.edits = edits or {}
+        self.completed = completed
+        self.requests = []
+        self.seen = {}
+
+    @property
+    def request(self):
+        return self.requests[-1] if self.requests else None
+
+    def start_session(self, request):
+        self.requests.append(request)
+        self.seen = {
+            "workspace_files": sorted(path.name for path in request.workspace.iterdir()),
+            "area_entries": sorted(path.name for path in request.workspace.parent.iterdir()),
+            "profile_entries": list(request.profile.iterdir()),
+            "instruction_files_above": instruction_files_above(request.workspace),
+        }
+        for name, text in self.edits.items():
+            write(request.workspace / name, text.replace("{workspace}", str(request.workspace)))
+        return SessionResult(
+            completed=self.completed,
+            failure=None if self.completed else "the session ended with error_during_execution",
+            harness="Fake Harness",
+            harness_version="1.2.3",
+            model="example-model-1",
+            models_used=("example-model-1",),
+            usage=USAGE,
+            permission_mode="acceptEdits",
+            denied_actions=({"tool": "Bash", "input": {"command": f"ls {request.workspace.parent}"}},),
+            active={"tools": ["Edit"], "mcp_servers": [], "skills": [], "plugins": []},
+        )

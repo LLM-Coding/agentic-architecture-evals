@@ -15,6 +15,7 @@ from aaevals.blind import RunArea, blind_problems, create_run_area
 from aaevals.check import CheckResult, check_workspace
 from aaevals.definition import DefinitionError, Evaluation, load_evaluation
 from aaevals.harness import Harness, SessionRequest, SessionResult
+from aaevals.privacy import redact, redact_files
 from aaevals.workspace import prepare_workspace
 
 RECORD_SCHEMA = 1
@@ -59,8 +60,9 @@ def conduct_run(request: RunRequest, harness: Harness, clock: Callable[[], datet
         _require_blind(area, request.repository)
         session = _require_completed(harness.start_session(_session_request(request, area)))
         check = check_workspace(request.evaluation, request.variant, area.workspace)
-        record = build_record(request, _run_id(started), started, clock(), session, check)
-        store_run(run_directory(request.runs, record), record, area.workspace)
+        private = private_paths(request, area)
+        record = redact(build_record(request, _run_id(started), started, clock(), session, check), private)
+        store_run(run_directory(request.runs, record), record, area.workspace, private)
         return record
     finally:
         shutil.rmtree(area.directory, ignore_errors=True)
@@ -77,10 +79,11 @@ def resolve_evaluation(reference: str, evaluations: Path = Path("evaluations")) 
     raise DefinitionError(f"no evaluation '{reference}' in {evaluations}/")
 
 
-def store_run(directory: Path, record: dict, workspace: Path) -> None:
+def store_run(directory: Path, record: dict, workspace: Path, private: dict[str, str]) -> None:
     """Keep the record and the subject's files, so the run can be checked or judged again."""
     directory.mkdir(parents=True)
     shutil.copytree(workspace, directory / OUTPUT_DIRECTORY)
+    redact_files(directory / OUTPUT_DIRECTORY, private)
     (directory / RECORD_FILE).write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
 
 
@@ -103,6 +106,23 @@ def _require_completed(session: SessionResult) -> SessionResult:
 
 
 # --- operations ------------------------------------------------------------
+
+
+def private_paths(request: RunRequest, area: RunArea) -> dict[str, str]:
+    """Paths that could name the person who ran the evaluation, each with its placeholder."""
+    placeholders = {
+        area.workspace: "<workspace>",
+        area.directory: "<run-area>",
+        request.base: "<base>",
+        request.repository: "<repository>",
+        Path.home(): "<home>",
+    }
+    return {
+        str(form): placeholder
+        for path, placeholder in placeholders.items()
+        for form in (path, path.resolve())
+        if len(str(form)) > 1
+    }
 
 
 def run_directory(runs: Path, record: dict) -> Path:

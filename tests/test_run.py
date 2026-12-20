@@ -14,61 +14,11 @@ import pytest
 
 import aaevals.__main__ as command_line
 from aaevals.__main__ import main
-from aaevals.blind import instruction_files_above
 from aaevals.definition import load_evaluation
-from aaevals.harness import SessionResult, Usage
 from aaevals.run import NotBlindError, RunBrokenError, RunRequest, conduct_run, resolve_evaluation
-from conftest import write
+from conftest import SOLVED, FakeHarness, write
 
 STARTED = datetime(2026, 12, 20, 10, 15, 0, tzinfo=timezone.utc)
-USAGE = Usage(
-    input_tokens=4,
-    cache_creation_input_tokens=7260,
-    cache_read_input_tokens=30862,
-    output_tokens=182,
-    cost_usd=0.0019,
-    turns=2,
-    duration_ms=2018,
-)
-
-
-class FakeHarness:
-    """A subject that edits the workspace as told, and remembers what it was given."""
-
-    def __init__(self, edits: dict[str, str] | None = None, completed: bool = True):
-        self.edits = edits or {}
-        self.completed = completed
-        self.request = None
-        self.seen = {}
-
-    def start_session(self, request):
-        self.request = request
-        self.seen = {
-            "workspace_files": sorted(path.name for path in request.workspace.iterdir()),
-            "area_entries": sorted(path.name for path in request.workspace.parent.iterdir()),
-            "profile_entries": list(request.profile.iterdir()),
-            "instruction_files_above": instruction_files_above(request.workspace),
-        }
-        for name, text in self.edits.items():
-            write(request.workspace / name, text)
-        return SessionResult(
-            completed=self.completed,
-            failure=None if self.completed else "the session ended with error_during_execution",
-            harness="Fake Harness",
-            harness_version="1.2.3",
-            model="example-model-1",
-            models_used=("example-model-1",),
-            usage=USAGE,
-            permission_mode="acceptEdits",
-            denied_actions=({"tool": "Bash", "input": {"command": "ls .."}},),
-            active={"tools": ["Edit"], "mcp_servers": [], "skills": [], "plugins": []},
-        )
-
-
-SOLVED = {
-    "handbook.md": "# Handbook\n\nThe house has a green door.\n",
-    "manual.md": "# Manual\n\nPaint the green door every year.\n",
-}
 
 
 @pytest.fixture
@@ -133,7 +83,7 @@ def test_record_takes_model_version_and_tokens_from_the_harness(request_for):
     assert record["session"] == {
         "permission_mode": "acceptEdits",
         "permission_denials": 1,
-        "denied_actions": [{"tool": "Bash", "input": {"command": "ls .."}}],
+        "denied_actions": [{"tool": "Bash", "input": {"command": "ls <run-area>"}}],
         "active": {"tools": ["Edit"], "mcp_servers": [], "skills": [], "plugins": []},
     }
 
@@ -254,3 +204,17 @@ def test_command_line_reports_a_run_that_cannot_be_blind(repository, monkeypatch
 
     assert exit_code == 2
     assert "the workspace lies inside the repository" in json.loads(capsys.readouterr().out)["message"]
+
+
+def test_no_private_path_reaches_the_record_or_the_stored_files(request_for, repository):
+    """Traces: PRD measurement rule "Run records hold no private data"."""
+    request = request_for()
+    harness = FakeHarness(SOLVED | {"notes.md": "My files are in {workspace}.\n"})
+
+    record = conduct_run(request, harness, clock=lambda: STARTED)
+
+    stored = repository / "runs" / "S-900-E01" / record["run"]
+    everything = (stored / "record.json").read_text() + (stored / "output" / "notes.md").read_text()
+    assert (stored / "output" / "notes.md").read_text() == "My files are in <workspace>.\n"
+    assert str(request.base) not in everything
+    assert str(Path.home()) not in everything
