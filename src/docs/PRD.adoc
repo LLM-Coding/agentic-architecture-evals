@@ -181,7 +181,7 @@ The matrix answers two cross-cutting questions:
 . *No human judge.* An LLM judge is allowed where no deterministic check exists.
 . *The judge is blind.* It is the conductor's model, by default the strongest one available, but it judges in a session of its own. It sees the run's output and the scoring criteria, never the variant. One judge model scores all runs of a verdict. The verdict names the judge model and its version *[A]*.
 . *Four runs per variant and subject by default.* Fewer where the outcome is evidently deterministic. More is not required.
-. *Stable or fragile.* _Stable_: all runs point the same way. _Fragile_: the runs flip. Fragile is a result, not a failure.
+. *Stable or fragile.* _Stable_: every run of one variant passes and every run of the other fails, or all runs of both variants agree. Everything else is _fragile_. Fragile is a result, not a failure.
 . *"No difference" is a valid verdict.* It is the expected result wherever the harness already does what the practice prescribes.
 . *Each run records* the check result, token usage, harness version, model ID, and date. Token usage means the subject's session; the conductor's own usage is overhead *[A]*. The run record keeps the subject's output, so a later judge can re-judge without new runs *[A]*.
 . *The check is fixed before the first run.* Null and negative results are published *[A]*.
@@ -324,7 +324,6 @@ Later slices widen the matrix; they do not rebuild the chain.
 
 == Open questions
 
-. *What exactly makes a comparison stable?* Proposal: every run of one variant passes and every run of the other fails, or all runs of both agree.
 . *Where do runs execute, and who pays?* Local machines, CI, sponsored accounts?
 . *Under which license is the repository published?*
 . *Does the taxonomy hold?* Review after the first three statements.
