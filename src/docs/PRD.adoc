@@ -5,7 +5,7 @@
 :icons: font
 
 [horizontal]
-Status:: Draft 0.2 -- kickoff discussion plus first decisions, not yet reviewed
+Status:: Draft 0.3 -- kickoff discussion plus first decisions, not yet reviewed
 Date:: 2026-12-20
 Owner:: Ralf D. Müller
 Home:: iSAQB working group (planned); open repository `LLM-Coding/agentic-architecture-evals`; English only
@@ -121,11 +121,13 @@ This product builds it.
 
 Harness:: The agent runtime around a model, such as GitHub Copilot, Claude Code, or AWS Kiro.
 Subject:: The harness-model pair under evaluation.
+It performs the task.
 Protocol:: The written instruction an agent follows to conduct an evaluation.
 It is the same for every harness.
 Conductor:: The agent that follows the protocol.
-It prepares each run, starts it, calls the check, and stores the run record.
-It runs in the subject's harness *[A]*.
+It prepares each run, starts a fresh session for the subject, calls the check, and stores the run record.
+It never performs the task itself.
+The conductor is always a strong model, whatever the subject's model is.
 Statement:: A claim about agentic practice, written so it can be tested.
 It names the practice, the context, and the suspected mechanism *[A]*.
 Evaluation:: One automated experiment that tests a statement in one context.
@@ -136,14 +138,14 @@ Variant:: One condition of the experiment.
 A _comparison_ statement has two variants (A vs. B).
 A _benefit_ statement compares the practice against a _baseline_: the bare harness without it *[A]*.
 Check:: The automated step that scores the result of a run without human help: a script, or an LLM judge where no script can decide.
-Run:: One execution of one variant by one subject.
+Run:: One execution of one variant by one subject, in a session and a workspace of its own.
 Verdict:: The answer to a statement, derived from the runs: per context and subject, with a stability label and token cost.
 
 == The product turns a statement into a verdict
 
 . An author writes a statement and one or more evaluations for it.
-. A person opens the repository in a harness, picks a model, and tells the agent to conduct an evaluation.
-. The agent -- now the conductor -- follows the protocol: it runs each variant four times by default and calls the check after each run.
+. A person opens the repository in a harness with a strong model and tells the agent to conduct an evaluation for a subject model.
+. The agent -- now the conductor -- follows the protocol. For each run it prepares a blind workspace, starts a fresh session for the subject there, and calls the check afterwards. Each variant runs four times by default.
 . The check scores each run. Token usage is recorded.
 . The product derives a verdict and publishes it together with the run records.
 
@@ -151,7 +153,7 @@ No runner program and no harness adapter stand between the person and the evalua
 The whole interface is one instruction, for example:
 
 ....
-Conduct evaluation S-001 as the protocol describes.
+Conduct evaluation S-001 for model <subject model> as the protocol describes.
 ....
 
 The verdict is the product's main output.
@@ -178,11 +180,13 @@ The matrix answers two cross-cutting questions:
 . *Four runs per variant and subject by default.* Fewer where the outcome is evidently deterministic. More is not required.
 . *Stable or fragile.* _Stable_: all runs point the same way. _Fragile_: the runs flip. Fragile is a result, not a failure.
 . *"No difference" is a valid verdict.* It is the expected result wherever the harness already does what the practice prescribes.
-. *Each run records* the check result, token usage, harness version, model ID, and date.
+. *Each run records* the check result, token usage, harness version, model ID, and date. Token usage means the subject's session; the conductor's own usage is overhead *[A]*.
 . *The check is fixed before the first run.* Null and negative results are published *[A]*.
 . *Verdicts age.* Each carries its date and versions; reruns with new models are expected *[A]*.
-. *Runs are isolated.* Each run starts in a fresh agent session that sees only its task and its variant. The conductor never performs the task in its own context *[A]*.
-. *Scripts own the facts.* Workspace setup, check, and run record are scripts the conductor calls. The agent never writes a result by hand *[A]*.
+. *Runs are isolated.* Each run gets its own session with a fresh context. The conductor never performs the task in its own context.
+. *Runs are blind.* Nothing in a run's workspace reveals the evaluation, the statement, or the variant. The directory name is neutral, and an `AGENTS.md` in the workspace carries no evaluation context. The workspace lies outside this repository, so the subject finds neither the protocol, nor the check, nor another variant *[A]*.
+. *Scripts own the facts.* Every step that can be scripted is a script the conductor calls: workspace setup, check, run record. The agent never writes a result by hand.
+. *One instruction file for all harnesses.* Instructions live in `AGENTS.md`. Harness-specific files such as `CLAUDE.md` are not used.
 
 == Statement taxonomy and initial backlog
 
@@ -215,7 +219,7 @@ The wording below is a first draft too -- each statement is sharpened when its f
 |Must |Statement catalog with taxonomy
 |Must |Harness-neutral evaluation format: task, variants, check
 |Must |Evaluation protocol: one written instruction that an agent in any harness follows to conduct an evaluation
-|Must |Scripts for the deterministic steps -- workspace setup, check, run record *[A]*
+|Must |Scripts for every step that can be scripted: workspace setup, check, run record
 |Must |Run records stored as data in the repository
 |Must |Verdict report generated from the run records, with stability label
 |Should |Token cost in every verdict
@@ -240,7 +244,7 @@ Later slices widen the matrix; they do not rebuild the chain.
 |*Slice 1*
 |S-001
 |One evaluation, two variants
-|One harness, one model, four runs, conducted by protocol
+|One harness, one subject model, four blind runs, conducted by protocol
 |One deterministic check
 |Plain-text verdict with stability label
 
@@ -275,7 +279,7 @@ Later slices widen the matrix; they do not rebuild the chain.
 |ID |Risk |Mitigation
 
 |R1 |A harness cannot start a fresh agent session from within a session, or does not expose token usage
-|Spike per harness before its first evaluation; mark the gap in the run record where a harness exposes no token usage
+|Accepted for now: we solve it when a harness shows the problem
 
 |R2 |Not every harness offers every model; the matrix stays sparse
 |Report the sparse matrix as it is; compare only what exists
@@ -296,19 +300,24 @@ Later slices widen the matrix; they do not rebuild the chain.
 |Say so in every verdict; never claim more than the runs show
 
 |R8 |The conductor deviates from the protocol, and its diligence blurs the result
-|Scripts own setup, check, and run record; a validator rejects incomplete run records
+|Script every step that can be scripted; the conductor is always a strong model
 
 |R9 |Runs share a context, and one variant contaminates the next
-|Fresh agent session per run
+|Own session with fresh context per run; blind workspace
 
 |R10 |An LLM judge favours its own model or drifts between versions
 |Deterministic checks first; name judge model and version in every verdict
+
+|R11 |Personal settings of the person who starts the evaluation leak into runs: global instruction files, memory, skills, MCP servers
+|The protocol prescribes a clean profile for subject sessions; the run record lists what was active *[A]*
+
+|R12 |A harness does not load `AGENTS.md` by itself, so its subject never sees the instructions
+|Verify on the first run in each harness *[A]*
 |===
 
 == Open questions
 
-. *Does the conductor start a fresh agent session per run, or perform the task itself?* The measurement rules propose fresh sessions; all three harnesses must be able to do that.
-. *Which models form the first matrix?*
+. *Which subject models form the first matrix?*
 . *Which model judges?* The subject's own model, or one fixed judge for all subjects so that verdicts stay comparable?
 . *What exactly makes a comparison stable?* Proposal: every run of one variant passes and every run of the other fails, or all runs of both agree.
 . *Where do runs execute, and who pays?* Local machines, CI, sponsored accounts?
