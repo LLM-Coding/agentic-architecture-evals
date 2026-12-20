@@ -16,7 +16,7 @@ The terms come from the xref:PRD.adoc[PRD].
 == Rules
 
 . *Never do the subject's task yourself.* Do not open, read, or edit a run's workspace.
-. *Never write or change a run record or a verdict report.* Scripts own the facts.
+. *Never write or change a series record or a verdict report.* Scripts own the facts.
 . *Never repair a run, and never repeat one to get another result.* Report what happened.
 . *Never choose which variant runs, or how often.* The series decides.
 . *Tell the subject nothing.* The script hands over the task and nothing else.
@@ -35,7 +35,7 @@ python -m aaevals plan <evaluation> --model <model>
 `<evaluation>`:: The evaluation's ID, for example `S-001-E01`.
 `<model>`:: The subject's model, exactly as the person named it.
 
-The script fixes which runs make up the series, stores the plan under `runs/`, and prints the series' ID:
+The script fixes which runs make up the series, stores the plan as a series record under `results/`, and prints the series' ID:
 
 [source,json]
 ----
@@ -52,13 +52,16 @@ Do not plan a second series because the first one disappoints.
 python -m aaevals next <series>
 ----
 
-The script takes the next planned run, prepares a blind workspace, starts a fresh session for the subject, checks the result, and stores the run record under `runs/`.
+The script takes the next planned run, prepares a blind workspace, starts a fresh session for the subject, checks the result, and writes the facts of the run into the series record.
 It prints one JSON object:
 
 [source,json]
 ----
 {"series": "20261220T102000Z-cd34", "run": "20261220T102100Z-ab12", "variant": "asciidoc", "status": "completed", "outcome": "pass", "record": "runs/S-001-E01/20261220T102100Z-ab12/record.json", "remaining": 7}
 ----
+
+`record` names the local files of the run, the subject's files among them.
+They stay on this machine: Git ignores `runs/`.
 
 Repeat the command until `remaining` is `0`.
 Wait for one run to end before you start the next.
@@ -133,4 +136,5 @@ Change `--base` if the message asks for it; change nothing else.
 Tell the person the series' ID, its verdict with its label, and where the verdict report lies.
 Name every broken run with its reason.
 Add nothing to the verdict: it is a script's work, not yours.
-Commit the run records, the series, and the verdict report only when the person asked you to.
+Commit the series record and the verdict report only when the person asked you to.
+Never commit a file from `runs/`.
