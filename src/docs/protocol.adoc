@@ -16,7 +16,7 @@ The terms come from the xref:PRD.adoc[PRD].
 == Rules
 
 . *Never do the subject's task yourself.* Do not open, read, or edit a run's workspace.
-. *Never write or change a run record.* Scripts own the facts.
+. *Never write or change a run record or a verdict report.* Scripts own the facts.
 . *Never repair a run, and never repeat one to get another result.* Report what happened.
 . *Never choose which variant runs, or how often.* The series decides.
 . *Tell the subject nothing.* The script hands over the task and nothing else.
@@ -80,6 +80,27 @@ A broken run is not a `fail`, and it has taken its place in the series.
 Go on with the next run; do not repeat the broken one.
 If two runs in a row break, stop and report: the setup may be at fault.
 
+=== Derive the verdict
+
+[source,bash]
+----
+python -m aaevals verdict <statement>
+----
+
+`<statement>`:: The statement's ID, for example `S-001`.
+
+Call it once `remaining` is `0`.
+The script reads every series of the statement, derives one verdict per series, and writes the verdict report to `verdicts/<statement>.adoc`.
+It prints one JSON object:
+
+[source,json]
+----
+{"statement": "S-001", "report": "verdicts/S-001.adoc", "verdicts": [{"evaluation": "S-001-E01", "series": "20261220T102000Z-cd34", "subject": "Claude Code 2.1.353 with claude-haiku-5-5", "verdict": "no difference", "label": "stable"}]}
+----
+
+"No difference" is a result, and so is "fragile".
+A series with runs still to come gets "no verdict"; conduct the remaining runs first.
+
 === One run outside a series
 
 [source,bash]
@@ -109,7 +130,7 @@ Change `--base` if the message asks for it; change nothing else.
 
 == Report
 
-Tell the person the series' ID and, for each variant, how many runs passed, failed, and broke.
+Tell the person the series' ID, its verdict with its label, and where the verdict report lies.
 Name every broken run with its reason.
-Do not interpret the numbers: the verdict is a script's work, not yours.
-Commit the run records and the series only when the person asked you to.
+Add nothing to the verdict: it is a script's work, not yours.
+Commit the run records, the series, and the verdict report only when the person asked you to.
