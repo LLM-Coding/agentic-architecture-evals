@@ -1,0 +1,11 @@
+id = "S-012"
+category = "Method"
+kind = "benefit"
+title = "Documented architecture vs. bare codebase"
+practice = "Keep the architecture documentation, with its decisions, beside the code an agent works on."
+
+[[contexts]]
+name = "Changing code under architecture decisions"
+mechanism = """
+Stated decisions: the documentation says what the code only implies, \
+so an agent that reads it keeps a decision it would otherwise break."""

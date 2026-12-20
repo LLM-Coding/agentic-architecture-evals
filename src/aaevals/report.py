@@ -69,7 +69,12 @@ def _evaluation(evaluation: EvaluationVerdicts, results_link: str) -> str:
         "\n"
         f"Context:: {evaluation.context}\n"
         f"Suspected mechanism:: {evaluation.mechanism or NOTHING}\n"
-        "\n"
+        + (
+            f"Withdrawn on {evaluation.withdrawn_on}:: {evaluation.withdrawn_reason}\n"
+            if evaluation.withdrawn_on
+            else ""
+        )
+        + "\n"
     )
     if not evaluation.verdicts:
         return head + "No series yet.\n"

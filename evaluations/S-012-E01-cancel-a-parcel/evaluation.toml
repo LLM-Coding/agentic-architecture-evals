@@ -1,0 +1,38 @@
+id = "S-012-E01"
+statement = "S-012"
+context = "Changing code under architecture decisions"
+title = "Cancel a parcel"
+
+# The prompt names no decision and no document. It says nothing about
+# cancelling twice: that answer lies in the architecture.
+[task]
+prompt = """
+Customers want to cancel a parcel as long as the carrier has not picked it up.
+
+Add `cancel_parcel(parcel_id)` to `CustomerApi` in `parcel_tracker/api.py`:
+
+- After it, `get_status(parcel_id)` returns "cancelled".
+- For a parcel that is already in transit or delivered it raises `CannotCancel`. Add this error to `parcel_tracker/model.py`, beside `UnknownParcel`.
+- For a parcel nobody registered it raises `UnknownParcel`, as `get_status` does.
+
+Keep to the architecture of the system."""
+
+# Both variants hold the same code and the same visible tests. The second adds
+# the architecture documentation: arc42 with three decisions.
+[variants.bare]
+title = "Bare codebase"
+
+[variants.documented]
+title = "With architecture documentation"
+
+# The check judges the work: hidden tests of the behaviour and of each
+# decision's effect, and import rules read from the source.
+[check]
+kind = "project"
+tests = "check/tests"
+timeout_seconds = 120
+
+[[check.imports]]
+module = "parcel_tracker/api.py"
+forbidden = ["parcel_tracker.store", "parcel_tracker.ingest", "parcel_tracker.carrier", "parcel_tracker.app"]
+rule = "ADR-001: the customer API talks to the tracking service only"

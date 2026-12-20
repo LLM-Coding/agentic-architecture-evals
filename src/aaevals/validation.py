@@ -5,8 +5,8 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
-from aaevals.check import PASS, check_workspace
-from aaevals.definition import DefinitionError, Evaluation, load_evaluation, load_statement
+from aaevals.check import PASS, check_workspace, hidden_tests
+from aaevals.definition import DefinitionError, Evaluation, ProjectCheck, load_evaluation, load_statement
 from aaevals.workspace import apply_reference, prepare_workspace
 
 
@@ -41,11 +41,11 @@ def _statement_problems(evaluation: Evaluation, statements_directory: Path) -> l
 def _variant_problems(evaluation: Evaluation) -> list[str]:
     problems = [] if len(evaluation.variants) >= 2 else ["needs at least two variants"]
     for variant in evaluation.variants:
-        directory = evaluation.variant_directory(variant.label)
+        homes = (evaluation.variant_directory(variant.label), evaluation.reference_directory(variant.label))
         problems += [
             f"variant '{variant.label}' lacks document {document}"
             for document in variant.documents
-            if not (directory / document).is_file()
+            if not any((home / document).is_file() for home in homes)
         ]
     return problems
 
@@ -73,6 +73,11 @@ def _revealed(name: str, telltales: list[str]) -> str | None:
 
 def _check_problems(evaluation: Evaluation) -> list[str]:
     """The check must fail an untouched workspace and pass the reference solution."""
+    if isinstance(evaluation.check, ProjectCheck):
+        try:
+            hidden_tests(evaluation)
+        except DefinitionError as error:
+            return [str(error).removeprefix(f"{evaluation.id}: ")]
     problems = []
     for variant in evaluation.variants:
         if not evaluation.variant_directory(variant.label).is_dir():

@@ -261,6 +261,40 @@ def test_series_record_of_an_older_schema_is_refused(repository, report_of):
         report_of()
 
 
+WITHDRAWN = """
+[withdrawn]
+on = "2026-12-20"
+reason = "The check failed a sound solution for its wording."
+"""
+
+
+def test_withdrawn_evaluation_keeps_its_series_but_gets_no_verdict(conduct_series, verdict_of, evaluation_directory):
+    """Traces: PRD measurement rule "A faulty evaluation is withdrawn in the open"."""
+    conduct_series(SOLVES_ONE_FILE)
+    definition = evaluation_directory / "evaluation.toml"
+    definition.write_text(definition.read_text() + WITHDRAWN)
+
+    verdict = verdict_of()
+
+    assert (verdict.answer, verdict.label) == ("no verdict", None)
+    assert verdict.note == "evaluation withdrawn on 2026-12-20"
+    assert (verdict.tallies[0].passed, verdict.tallies[1].failed) == (2, 2)
+    assert len(verdict.runs) == 4
+
+
+def test_report_says_that_an_evaluation_is_withdrawn_and_why(conduct_series, repository, evaluation_directory, capsys):
+    conduct_series(SOLVES_ONE_FILE)
+    definition = evaluation_directory / "evaluation.toml"
+    definition.write_text(definition.read_text() + WITHDRAWN)
+    main(["verdict", "S-900"])
+
+    text = (repository / "verdicts" / "S-900.adoc").read_text()
+
+    assert "Withdrawn on 2026-12-20:: The check failed a sound solution for its wording." in text
+    assert "|no verdict: evaluation withdrawn on 2026-12-20" in text
+    assert "One file 2 of 2" in text
+
+
 def test_report_names_statement_evaluation_context_and_mechanism(conduct_series, report_of):
     conduct_series(SOLVES)
 

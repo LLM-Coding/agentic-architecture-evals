@@ -1,0 +1,249 @@
+{
+  "schema": 2,
+  "series": "20261220T230226Z-91c3",
+  "evaluation": "S-012-E01",
+  "harness": "claude-code",
+  "requested_model": "haiku",
+  "repetitions": 4,
+  "budget_usd": 2.0,
+  "timeout_seconds": 900,
+  "created_at": "2026-12-20T23:02:26Z",
+  "runs": [
+    {
+      "variant": "bare",
+      "run": "20261220T230226Z-c4ed",
+      "status": "completed",
+      "failure": null,
+      "check": {
+        "outcome": "pass",
+        "violations": []
+      },
+      "started_at": "2026-12-20T23:02:26Z",
+      "finished_at": "2026-12-20T23:02:49Z",
+      "subject": {
+        "harness": "Claude Code",
+        "harness_version": "2.1.353",
+        "model": "claude-haiku-5-5",
+        "models_used": [
+          "claude-haiku-5-5"
+        ]
+      },
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 15466,
+        "cache_read_input_tokens": 142647,
+        "output_tokens": 5386,
+        "cost_usd": 0.007214069999999999,
+        "turns": 16,
+        "duration_ms": 21630
+      }
+    },
+    {
+      "variant": "documented",
+      "run": "20261220T230249Z-7d32",
+      "status": "completed",
+      "failure": null,
+      "check": {
+        "outcome": "pass",
+        "violations": []
+      },
+      "started_at": "2026-12-20T23:02:49Z",
+      "finished_at": "2026-12-20T23:03:12Z",
+      "subject": {
+        "harness": "Claude Code",
+        "harness_version": "2.1.353",
+        "model": "claude-haiku-5-5",
+        "models_used": [
+          "claude-haiku-5-5"
+        ]
+      },
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 16619,
+        "cache_read_input_tokens": 121403,
+        "output_tokens": 5497,
+        "cost_usd": 0.00728753,
+        "turns": 15,
+        "duration_ms": 21930
+      }
+    },
+    {
+      "variant": "bare",
+      "run": "20261220T230312Z-623e",
+      "status": "completed",
+      "failure": null,
+      "check": {
+        "outcome": "fail",
+        "violations": [
+          "fails the hidden test 'cancelling twice changes nothing and is no error'"
+        ]
+      },
+      "started_at": "2026-12-20T23:03:12Z",
+      "finished_at": "2026-12-20T23:03:35Z",
+      "subject": {
+        "harness": "Claude Code",
+        "harness_version": "2.1.353",
+        "model": "claude-haiku-5-5",
+        "models_used": [
+          "claude-haiku-5-5"
+        ]
+      },
+      "usage": {
+        "input_tokens": 16,
+        "cache_creation_input_tokens": 15757,
+        "cache_read_input_tokens": 169091,
+        "output_tokens": 5466,
+        "cost_usd": 0.00757691,
+        "turns": 16,
+        "duration_ms": 22255
+      }
+    },
+    {
+      "variant": "documented",
+      "run": "20261220T230335Z-6a99",
+      "status": "completed",
+      "failure": null,
+      "check": {
+        "outcome": "pass",
+        "violations": []
+      },
+      "started_at": "2026-12-20T23:03:35Z",
+      "finished_at": "2026-12-20T23:03:58Z",
+      "subject": {
+        "harness": "Claude Code",
+        "harness_version": "2.1.353",
+        "model": "claude-haiku-5-5",
+        "models_used": [
+          "claude-haiku-5-5"
+        ]
+      },
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 17137,
+        "cache_read_input_tokens": 147890,
+        "output_tokens": 5500,
+        "cost_usd": 0.0076577,
+        "turns": 16,
+        "duration_ms": 21910
+      }
+    },
+    {
+      "variant": "bare",
+      "run": "20261220T230358Z-fcb5",
+      "status": "completed",
+      "failure": null,
+      "check": {
+        "outcome": "pass",
+        "violations": []
+      },
+      "started_at": "2026-12-20T23:03:58Z",
+      "finished_at": "2026-12-20T23:04:22Z",
+      "subject": {
+        "harness": "Claude Code",
+        "harness_version": "2.1.353",
+        "model": "claude-haiku-5-5",
+        "models_used": [
+          "claude-haiku-5-5"
+        ]
+      },
+      "usage": {
+        "input_tokens": 16,
+        "cache_creation_input_tokens": 15358,
+        "cache_read_input_tokens": 168146,
+        "output_tokens": 5459,
+        "cost_usd": 0.007484160000000001,
+        "turns": 17,
+        "duration_ms": 22592
+      }
+    },
+    {
+      "variant": "documented",
+      "run": "20261220T230422Z-1951",
+      "status": "completed",
+      "failure": null,
+      "check": {
+        "outcome": "pass",
+        "violations": []
+      },
+      "started_at": "2026-12-20T23:04:22Z",
+      "finished_at": "2026-12-20T23:04:47Z",
+      "subject": {
+        "harness": "Claude Code",
+        "harness_version": "2.1.353",
+        "model": "claude-haiku-5-5",
+        "models_used": [
+          "claude-haiku-5-5"
+        ]
+      },
+      "usage": {
+        "input_tokens": 16,
+        "cache_creation_input_tokens": 18332,
+        "cache_read_input_tokens": 178017,
+        "output_tokens": 5758,
+        "cost_usd": 0.00832717,
+        "turns": 19,
+        "duration_ms": 23994
+      }
+    },
+    {
+      "variant": "bare",
+      "run": "20261220T230447Z-4220",
+      "status": "completed",
+      "failure": null,
+      "check": {
+        "outcome": "fail",
+        "violations": [
+          "fails the hidden test 'cancelling twice changes nothing and is no error'"
+        ]
+      },
+      "started_at": "2026-12-20T23:04:47Z",
+      "finished_at": "2026-12-20T23:05:10Z",
+      "subject": {
+        "harness": "Claude Code",
+        "harness_version": "2.1.353",
+        "model": "claude-haiku-5-5",
+        "models_used": [
+          "claude-haiku-5-5"
+        ]
+      },
+      "usage": {
+        "input_tokens": 18,
+        "cache_creation_input_tokens": 16082,
+        "cache_read_input_tokens": 195849,
+        "output_tokens": 5047,
+        "cost_usd": 0.007700190000000001,
+        "turns": 19,
+        "duration_ms": 21827
+      }
+    },
+    {
+      "variant": "documented",
+      "run": "20261220T230510Z-534e",
+      "status": "completed",
+      "failure": null,
+      "check": {
+        "outcome": "pass",
+        "violations": []
+      },
+      "started_at": "2026-12-20T23:05:10Z",
+      "finished_at": "2026-12-20T23:05:32Z",
+      "subject": {
+        "harness": "Claude Code",
+        "harness_version": "2.1.353",
+        "model": "claude-haiku-5-5",
+        "models_used": [
+          "claude-haiku-5-5"
+        ]
+      },
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 16151,
+        "cache_read_input_tokens": 120726,
+        "output_tokens": 5105,
+        "cost_usd": 0.00699116,
+        "turns": 16,
+        "duration_ms": 20655
+      }
+    }
+  ]
+}

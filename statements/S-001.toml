@@ -13,3 +13,9 @@ Copies must each be found and changed; a missed copy leaves a contradiction."""
 [[contexts]]
 name = "General instructions"
 mechanism = "Simplicity: Markdown has less syntax to get wrong."
+
+[[contexts]]
+name = "Writing a new document"
+mechanism = """
+Fluency: a model has read far more Markdown than AsciiDoc, \
+so it slips more easily where AsciiDoc is asked for."""
