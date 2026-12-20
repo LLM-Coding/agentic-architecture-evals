@@ -5,7 +5,7 @@
 :icons: font
 
 [horizontal]
-Status:: Draft 0.6 -- kickoff discussion, first decisions, the lessons of spike 001, and the first three stories
+Status:: Draft 0.7 -- kickoff discussion, first decisions, the lessons of spike 001, the first three stories, and the lesson of the first series
 Date:: 2026-12-20
 Owner:: Ralf D. Müller
 Home:: iSAQB working group (planned); open repository `LLM-Coding/agentic-architecture-evals`; English only
@@ -185,6 +185,7 @@ The matrix answers two cross-cutting questions:
 . *Four runs per variant and subject by default.* Fewer where the outcome is evidently deterministic. More is not required.
 . *Stable or fragile.* _Stable_: every run of one variant passes and every run of the other fails, or all runs of both variants agree. Everything else is _fragile_. Fragile is a result, not a failure.
 . *"No difference" is a valid verdict.* It is the expected result wherever the harness already does what the practice prescribes.
+. *An evaluation measures the agent's skill, not the format's capability.* Every variant can solve the task. Where one variant cannot express what the task asks, the outcome is fixed before an agent writes a character, and runs across harnesses and models add nothing.
 . *Each run records* the check result, token usage, harness version, model ID, and date. Token usage means the subject's session; the conductor's own usage is overhead *[A]*. The run record keeps the subject's final files, so a later judge can re-judge without new runs.
 . *Run records hold no private data.* A record holds chosen fields, never the harness's raw output, which can carry data of the account that ran it. A script replaces the paths of the machine that ran it by placeholders, in the record and in the stored files.
 . *A broken run is not a failed check.* A run whose session did not run to its end is recorded as _broken_, with the reason and without a check result. It keeps its place in the series and is not repeated.
@@ -215,7 +216,14 @@ The wording below is a first draft too -- each statement is sharpened when its f
 |S-008 |Tooling |docToolchain Bausteinsicht vs. bare harness
 |S-009 |Tooling |docToolchain dacli vs. bare harness *[A]* -- tool name was unclear in the kickoff; confirm
 |S-010 |Process framework |Spec-driven development frameworks vs. bare harness
+|S-011 |Format |PlantUML vs. Mermaid for C4 context diagrams, each in its usual document format: AsciiDoc and Markdown
 |===
+
+The first series of S-001 taught a lesson: its task, "Edit a shared paragraph", is too easy to tell the variants apart.
+Every run passed.
+The result stays published; the next evaluations ask for more.
+S-001 gets a second evaluation, "Write a page": headings, links, a code block, and a table with four columns.
+The diagram goes to S-011, because a context diagram compares two toolchains, not two document formats.
 
 == Scope
 
@@ -257,8 +265,8 @@ Later slices widen the matrix; they do not rebuild the chain.
 |Plain-text verdict with stability label
 
 |*Slice 2*
-|--
-|Second context for S-001
+|S-011
+|A second, harder evaluation for S-001; a first one for S-011
 |All three first harnesses, the other current Anthropic models
 |Token usage recorded
 |Matrix with token cost
