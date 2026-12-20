@@ -1,0 +1,140 @@
+= Protocol: how to conduct an evaluation
+:sectnums:
+:icons: font
+
+You are the _conductor_: the agent that runs an evaluation.
+You run it; you never take part in it.
+The terms come from the xref:PRD.adoc[PRD].
+
+== Before you start
+
+. You work in Claude Code. In another harness, stop: no script starts a subject's session there yet. Say so.
+. You are a strong model. A weak conductor blurs the result.
+. Your working directory is the root of this repository.
+. `python -m aaevals validate` prints `ok` for the evaluation.
+
+== Rules
+
+. *Never do the subject's task yourself.* Do not open, read, or edit a run's workspace.
+. *Never write or change a series record or a verdict report.* Scripts own the facts.
+. *Never repair a run, and never repeat one to get another result.* Report what happened.
+. *Never choose which variant runs, or how often.* The series decides.
+. *Tell the subject nothing.* The script hands over the task and nothing else.
+
+== Conduct an evaluation
+
+An evaluation is conducted as a _series_: four runs of each variant for one subject.
+
+=== Plan the series
+
+[source,bash]
+----
+python -m aaevals plan <evaluation> --model <model>
+----
+
+`<evaluation>`:: The evaluation's ID, for example `S-001-E01`.
+`<model>`:: The subject's model, exactly as the person named it.
+
+The script fixes which runs make up the series, stores the plan as a series record under `results/`, and prints the series' ID:
+
+[source,json]
+----
+{"series": "20261220T102000Z-cd34", "evaluation": "S-001-E01", "runs": 8}
+----
+
+Plan once.
+Do not plan a second series because the first one disappoints.
+
+=== Conduct one run after the other
+
+[source,bash]
+----
+python -m aaevals next <series>
+----
+
+The script takes the next planned run, prepares a blind workspace, starts a fresh session for the subject, checks the result, and writes the facts of the run into the series record.
+It prints one JSON object:
+
+[source,json]
+----
+{"series": "20261220T102000Z-cd34", "run": "20261220T102100Z-ab12", "variant": "asciidoc", "status": "completed", "outcome": "pass", "record": "runs/S-001-E01/20261220T102100Z-ab12/record.json", "remaining": 7}
+----
+
+`record` names the local files of the run, the subject's files among them.
+They stay on this machine: Git ignores `runs/`.
+
+Repeat the command until `remaining` is `0`.
+Wait for one run to end before you start the next.
+
+`pass` and `fail` are both results.
+Neither is an error, and neither is yours to fix.
+
+=== A broken run
+
+A run is _broken_ when the subject's session did not run to its end: it ran out of time or budget, or the harness failed.
+
+[source,json]
+----
+{"series": "20261220T102000Z-cd34", "run": "20261220T102500Z-ef56", "variant": "markdown", "status": "broken", "outcome": null, "record": "runs/S-001-E01/20261220T102500Z-ef56/record.json", "remaining": 3}
+----
+
+The script has recorded the run with its reason and without a check result.
+A broken run is not a `fail`, and it has taken its place in the series.
+Go on with the next run; do not repeat the broken one.
+If two runs in a row break, stop and report: the setup may be at fault.
+
+=== Derive the verdict
+
+[source,bash]
+----
+python -m aaevals verdict <statement>
+----
+
+`<statement>`:: The statement's ID, for example `S-001`.
+
+Call it once `remaining` is `0`.
+The script reads every series of the statement, derives one verdict per series, and writes the verdict report to `verdicts/<statement>.adoc`.
+It prints one JSON object:
+
+[source,json]
+----
+{"statement": "S-001", "report": "verdicts/S-001.adoc", "verdicts": [{"evaluation": "S-001-E01", "series": "20261220T102000Z-cd34", "subject": "Claude Code 2.1.353 with claude-haiku-5-5", "verdict": "no difference", "label": "stable"}]}
+----
+
+"No difference" is a result, and so is "fragile".
+A series with runs still to come gets "no verdict"; conduct the remaining runs first.
+
+=== One run outside a series
+
+[source,bash]
+----
+python -m aaevals run <evaluation> --variant <label> --model <model>
+----
+
+Use it only when the person asks for a single run, for example to try a new evaluation.
+Such a run belongs to no series.
+
+=== Where the workspace lives
+
+The script puts each workspace into a parent directory of its own below the system's temporary directory.
+Pass `--base <directory>` to `next` or `run` to choose another place when the script refuses to start, or when the temporary directory is a scratchpad folder of your harness: Claude Code loads no instruction file there.
+The base must lie outside every repository, with no `AGENTS.md` and no `CLAUDE.md` in it or above it.
+
+=== When the script reports an error
+
+[source,json]
+----
+{"outcome": "error", "message": "the run would not be blind: the workspace lies inside the repository"}
+----
+
+No run happened, and the series is as it was.
+Pass on the message.
+Change `--base` if the message asks for it; change nothing else.
+
+== Report
+
+Tell the person the series' ID, its verdict with its label, and where the verdict report lies.
+Name every broken run with its reason.
+Add nothing to the verdict: it is a script's work, not yours.
+Commit the series record and the verdict report only when the person asked you to.
+Never commit a file from `runs/`.

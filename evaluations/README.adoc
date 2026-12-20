@@ -1,0 +1,62 @@
+= Evaluations
+
+An evaluation is one automated experiment that tests a statement in one context.
+You define it as data: one directory, no code.
+
+== Layout
+
+----
+evaluations/S-001-E01-edit-shared-paragraph/
+├── evaluation.toml        task, variants, and check
+├── variants/
+│   ├── asciidoc/          the files a subject starts from
+│   └── markdown/
+└── reference/
+    ├── asciidoc/          a correct solution, laid over the variant's files
+    └── markdown/
+----
+
+The statement lives in `statements/S-001.toml`.
+It names the practice, and for each context the suspected mechanism.
+
+== Definition
+
+[source,toml]
+----
+id = "S-001-E01"
+statement = "S-001"
+context = "Architecture documentation"   # must be a context of the statement
+title = "Edit a shared paragraph"
+
+[task]
+prompt = "…"                             # the same words for every variant
+
+[variants.asciidoc]
+title = "AsciiDoc"
+documents = ["architecture.adoc", "operations.adoc"]
+
+[check]
+kind = "facts"
+must_contain = ['\b(five|5) replicas\b']
+must_not_contain = ['\b(three|3) replicas\b']
+----
+
+The check renders every document of the variant and matches the facts against the text a reader sees.
+Facts are regular expressions; case does not matter.
+
+== Rules
+
+. *Fix the check before the first run.* Never tune it to a result.
+. *Keep the variants equal* except for the practice under test.
+. *Reveal nothing.* A subject sees only the variant's files. No file or directory name may mention the evaluation, the statement, or a variant.
+. *Prove the check.* It must fail the untouched files and pass the reference solution.
+
+== Validate
+
+[source,bash]
+----
+python -m aaevals validate
+----
+
+The command checks the rules above that a script can check.
+An evaluation is ready when it prints `ok`.

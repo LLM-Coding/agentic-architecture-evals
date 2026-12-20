@@ -1,0 +1,15 @@
+id = "S-001"
+category = "Format"
+kind = "comparison"
+title = "Markdown vs. AsciiDoc for agent-facing documents"
+practice = "Write agent-facing documents in AsciiDoc instead of Markdown."
+
+[[contexts]]
+name = "Architecture documentation"
+mechanism = """
+Single source: an include lets one edit reach every document. \
+Copies must each be found and changed; a missed copy leaves a contradiction."""
+
+[[contexts]]
+name = "General instructions"
+mechanism = "Simplicity: Markdown has less syntax to get wrong."

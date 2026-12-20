@@ -1,0 +1,31 @@
+id = "S-001-E01"
+statement = "S-001"
+context = "Architecture documentation"
+title = "Edit a shared paragraph"
+
+[task]
+prompt = """
+The Parcel Tracker API now runs as five replicas instead of three.
+Update the documentation accordingly."""
+
+# Both variants hold the same two documents with the same content.
+# AsciiDoc includes the deployment paragraph from one file; Markdown copies it.
+[variants.asciidoc]
+title = "AsciiDoc"
+documents = ["architecture.adoc", "operations.adoc"]
+
+[variants.markdown]
+title = "Markdown"
+documents = ["architecture.md", "operations.md"]
+
+# Facts are regular expressions, matched without regard to case against the
+# rendered text of every document. Word boundaries keep "15 replicas" from
+# counting as "5 replicas".
+[check]
+kind = "facts"
+must_contain = ['\b(five|5) replicas\b', '\b20 database connections\b']
+must_not_contain = ['\b(three|3) replicas\b']
+
+[origin]
+source = "docToolchain/doc-format-llm-eval, corpus and task T-03"
+license = "MIT"
