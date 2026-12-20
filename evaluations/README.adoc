@@ -44,6 +44,50 @@ must_not_contain = ['\b(three|3) replicas\b']
 The check renders every document of the variant and matches the facts against the text a reader sees.
 Facts are regular expressions; case does not matter.
 
+== Two kinds of check
+
+`facts`:: For a task that changes existing documents.
+Every document must state the facts in `must_contain` and none of those in `must_not_contain`.
+
+`page`:: For a task that asks the subject to write a document.
+The check looks at the rendered page: at what a reader gets, not at the source.
+
+[source,toml]
+----
+[variants.asciidoc]
+title = "AsciiDoc"
+documents = ["api-reference.adoc"]       # the page the subject is to write
+
+[check]
+kind = "page"
+title = "API reference"                  # required
+sections = ["Endpoints", "Example"]      # required; in this order
+must_not_show = ['\]\(', '\|===']         # raw markup in the text a reader sees
+
+[check.table]
+header = ["ID", "Method"]
+rows = [["E1", "GET"], ["E2", "POST"]]
+
+[check.code]
+language = "bash"
+text = "curl https://example.org/"
+
+[check.steps]                            # a numbered list; one regular expression per step
+items = ['wait', 'repeat']
+bullets = [[], ['same body']]            # bullet points below a step
+
+[[check.links]]
+text = "Status page"
+target = 'https://example\.org/status/?' # a regular expression over the whole target
+----
+
+Only `title` and `sections` are required.
+Texts are compared without regard to case and spacing.
+A page that renders with a warning fails.
+
+A document the subject is to write is missing from the variant's files; it needs only a reference solution.
+Ask only for what every variant can express: an evaluation measures the agent's skill, not the format's capability.
+
 == Rules
 
 . *Fix the check before the first run.* Never tune it to a result.

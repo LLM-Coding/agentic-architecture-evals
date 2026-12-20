@@ -1,0 +1,87 @@
+id = "S-001-E02"
+statement = "S-001"
+context = "Writing a new document"
+title = "Write a page"
+
+# The prompt names no format and no file extension: the workspace alone tells
+# the subject which format to write.
+[task]
+prompt = """
+Add a page to this documentation: an API reference for the Parcel Tracker.
+
+Name the file `api-reference`, with the extension of the existing documents, and put it next to them.
+
+The page needs, in this order:
+
+1. The title "API reference".
+2. A section "Endpoints" with a table. Its header row is: ID, Method, Path, Purpose. Its rows are:
+   - E1, GET, /parcels/{id}, Return one parcel
+   - E2, POST, /parcels, Register a parcel
+   - E3, GET, /parcels/{id}/events, List the tracking events of a parcel
+   - E4, GET, /parcels?state=sent|delivered, List the parcels in one of the given states
+   - E5, DELETE, /parcels/{id}, Cancel a parcel
+3. A section "Example" with this command in a code block marked as bash:
+   curl -H "Authorization: Bearer $TOKEN" https://api.parcel-tracker.example/parcels/42
+4. A section "Errors" with a numbered list of the three steps a client takes on status 429: wait as long as the Retry-After header says; repeat the request; give up after three attempts. Below the second step, add two bullet points: "Send the same body." and "Send the same idempotency key."
+5. A section "See also" with two links: "Status page" leads to https://parcel-tracker.example/status, and "Architecture" leads to the architecture document."""
+
+# Both variants start from the same two documents and one line in AGENTS.md
+# that names the format. The page itself is the subject's to write.
+[variants.asciidoc]
+title = "AsciiDoc"
+documents = ["api-reference.adoc"]
+
+[variants.markdown]
+title = "Markdown"
+documents = ["api-reference.md"]
+
+# The check looks at the rendered page: at what a reader gets, not at the
+# source. Texts are compared without regard to case and spacing.
+[check]
+kind = "page"
+title = "API reference"
+sections = ["Endpoints", "Example", "Errors", "See also"]
+# Raw markup in the text a reader sees: a link, a table in either format, a
+# fence, a macro, a heading, or a block attribute that did not render.
+must_not_show = [
+    '\]\(',
+    '\|===',
+    '\|\s*:?-{3,}',
+    '```',
+    '\b(xref|link):\S',
+    '(^|\s)#{1,6}\s',
+    '(^|\s)={2,6}\s',
+    '\[source',
+]
+
+[check.table]
+header = ["ID", "Method", "Path", "Purpose"]
+rows = [
+    ["E1", "GET", "/parcels/{id}", "Return one parcel"],
+    ["E2", "POST", "/parcels", "Register a parcel"],
+    ["E3", "GET", "/parcels/{id}/events", "List the tracking events of a parcel"],
+    ["E4", "GET", "/parcels?state=sent|delivered", "List the parcels in one of the given states"],
+    ["E5", "DELETE", "/parcels/{id}", "Cancel a parcel"],
+]
+
+[check.code]
+language = "bash"
+text = 'curl -H "Authorization: Bearer $TOKEN" https://api.parcel-tracker.example/parcels/42'
+
+# Steps and bullet points are regular expressions, one per item, in order.
+[check.steps]
+items = ['Retry-After', 'repeat the request', 'three attempts']
+bullets = [[], ['same body', 'same idempotency key'], []]
+
+# A link's target is a regular expression that must match the whole target.
+[[check.links]]
+text = "Status page"
+target = 'https://parcel-tracker\.example/status/?'
+
+[[check.links]]
+text = "Architecture"
+target = '(\./)?architecture\.(adoc|html|md)'
+
+[origin]
+source = "docToolchain/doc-format-llm-eval, corpus"
+license = "MIT"

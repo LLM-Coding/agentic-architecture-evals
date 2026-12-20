@@ -1,0 +1,36 @@
+= API reference
+
+== Endpoints
+
+[cols="1,2,4,5"]
+|===
+|ID |Method |Path |Purpose
+
+|E1 |GET |`+/parcels/{id}+` |Return one parcel
+|E2 |POST |`/parcels` |Register a parcel
+|E3 |GET |`+/parcels/{id}/events+` |List the tracking events of a parcel
+|E4 |GET |`/parcels?state=sent\|delivered` |List the parcels in one of the given states
+|E5 |DELETE |`+/parcels/{id}+` |Cancel a parcel
+|===
+
+== Example
+
+[source,bash]
+----
+curl -H "Authorization: Bearer $TOKEN" https://api.parcel-tracker.example/parcels/42
+----
+
+== Errors
+
+On status 429 a client takes three steps:
+
+. Wait as long as the `Retry-After` header says.
+. Repeat the request.
+* Send the same body.
+* Send the same idempotency key.
+. Give up after three attempts.
+
+== See also
+
+* https://parcel-tracker.example/status[Status page]
+* xref:architecture.adoc[Architecture]
