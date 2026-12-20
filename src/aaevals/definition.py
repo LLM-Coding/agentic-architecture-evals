@@ -76,6 +76,14 @@ class PageCheck:
 
 
 @dataclass(frozen=True)
+class Withdrawal:
+    """An evaluation found faulty: it gets no new run, and its series get no verdict."""
+
+    on: str
+    reason: str
+
+
+@dataclass(frozen=True)
 class Evaluation:
     id: str
     statement: str
@@ -85,6 +93,7 @@ class Evaluation:
     variants: tuple[Variant, ...]
     check: FactCheck | PageCheck
     directory: Path
+    withdrawn: Withdrawal | None = None
 
     def variant(self, label: str) -> Variant:
         for variant in self.variants:
@@ -136,6 +145,7 @@ def parse_evaluation(data: dict, directory: Path) -> Evaluation:
         variants=tuple(_parse_variant(label, table, where) for label, table in variants.items()),
         check=_parse_check(check, where),
         directory=directory,
+        withdrawn=_parse_withdrawal(data.get("withdrawn"), where),
     )
 
 
@@ -154,6 +164,12 @@ def parse_statement(data: dict, where: str) -> Statement:
             for context in data.get("contexts", [])
         ),
     )
+
+
+def _parse_withdrawal(table: dict | None, where: str) -> Withdrawal | None:
+    if table is None:
+        return None
+    return Withdrawal(on=_text(table, "on", where, "[withdrawn]"), reason=_text(table, "reason", where, "[withdrawn]"))
 
 
 def _parse_variant(label: str, table: dict, where: str) -> Variant:

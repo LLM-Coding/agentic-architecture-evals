@@ -12,7 +12,7 @@ import pytest
 
 import aaevals.__main__ as command_line
 from aaevals.__main__ import main
-from aaevals.definition import load_evaluation
+from aaevals.definition import DefinitionError, load_evaluation
 from aaevals.series import SeriesError, conduct_next, load_series, plan_series
 from conftest import SOLVED, FakeHarness
 
@@ -199,6 +199,42 @@ def test_broken_run_takes_its_place_in_the_series(planned, conduct, repository):
     assert run["failure"] == "the session ended with error_during_execution"
     assert run["check"] is None
     assert result["remaining"] == 3
+
+
+WITHDRAWN = """
+[withdrawn]
+on = "2026-12-20"
+reason = "The check failed a sound solution for its wording."
+"""
+
+
+def test_withdrawn_evaluation_gets_no_new_series(repository, evaluation_directory):
+    definition = evaluation_directory / "evaluation.toml"
+    definition.write_text(definition.read_text() + WITHDRAWN)
+
+    with pytest.raises(SeriesError, match="S-900-E01 is withdrawn: The check failed"):
+        plan_series(
+            load_evaluation(evaluation_directory), model="some-model", harness="fake", results=repository / "results"
+        )
+
+
+def test_withdrawn_evaluation_gets_no_further_run(planned, conduct, evaluation_directory):
+    definition = evaluation_directory / "evaluation.toml"
+    definition.write_text(definition.read_text() + WITHDRAWN)
+    harness = FakeHarness(SOLVED)
+
+    with pytest.raises(SeriesError, match="is withdrawn"):
+        conduct(planned["series"], harness)
+
+    assert harness.requests == []
+
+
+def test_withdrawal_needs_a_day_and_a_reason(evaluation_directory):
+    definition = evaluation_directory / "evaluation.toml"
+    definition.write_text(definition.read_text() + '\n[withdrawn]\non = "2026-12-20"\n')
+
+    with pytest.raises(DefinitionError, match=r"\[withdrawn\] needs 'reason'"):
+        load_evaluation(evaluation_directory)
 
 
 def test_complete_series_has_no_next_run(planned, conduct):

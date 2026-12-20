@@ -48,6 +48,7 @@ def plan_series(
     clock: Callable[[], datetime] = _utc_now,
 ) -> dict:
     """Fix which runs make up the series, before the first of them starts."""
+    require_not_withdrawn(evaluation)
     series = build_series(evaluation, model, harness, repetitions, budget_usd, timeout_seconds, clock())
     store_series(series, results)
     return series
@@ -66,6 +67,7 @@ def conduct_next(
     series = load_series(series_id, results)
     position = next_position(series)
     evaluation = resolve_evaluation(series["evaluation"], evaluations)
+    require_not_withdrawn(evaluation)
     request = run_request(series, position, evaluation, runs, base)
     record = conduct_run(request, harness_of(series, harnesses), clock)
     series = with_run(series, position, record)
@@ -118,6 +120,11 @@ def build_series(
             for variant in evaluation.variants
         ],
     }
+
+
+def require_not_withdrawn(evaluation: Evaluation) -> None:
+    if evaluation.withdrawn:
+        raise SeriesError(f"evaluation {evaluation.id} is withdrawn: {evaluation.withdrawn.reason}")
 
 
 def series_file(series: dict, results: Path) -> Path:

@@ -76,6 +76,8 @@ class EvaluationVerdicts:
     context: str
     mechanism: str
     verdicts: tuple[Verdict, ...]
+    withdrawn_on: str | None = None
+    withdrawn_reason: str | None = None
 
 
 @dataclass(frozen=True)
@@ -160,6 +162,8 @@ def build_evaluation_verdicts(
         context=evaluation.context,
         mechanism=mechanisms.get(evaluation.context, ""),
         verdicts=verdicts,
+        withdrawn_on=evaluation.withdrawn.on if evaluation.withdrawn else None,
+        withdrawn_reason=evaluation.withdrawn.reason if evaluation.withdrawn else None,
     )
 
 
@@ -167,7 +171,7 @@ def verdict_of_series(evaluation: Evaluation, series: dict) -> Verdict:
     """Apply the rule to a complete series; say why where it cannot be applied."""
     records = [run for run in series["runs"] if run["run"] is not None]
     tallies = tuple(tally(variant.label, variant.title, series, records) for variant in evaluation.variants)
-    answer, label, note = _answer_label_note(tallies, recorded=len(records), planned=len(series["runs"]))
+    answer, label, note = _answer_label_note(evaluation, tallies, recorded=len(records), planned=len(series["runs"]))
     return Verdict(
         series=series["series"],
         evaluation=evaluation.id,
@@ -182,8 +186,10 @@ def verdict_of_series(evaluation: Evaluation, series: dict) -> Verdict:
 
 
 def _answer_label_note(
-    tallies: tuple[VariantTally, ...], recorded: int, planned: int
+    evaluation: Evaluation, tallies: tuple[VariantTally, ...], recorded: int, planned: int
 ) -> tuple[str, str | None, str | None]:
+    if evaluation.withdrawn:
+        return NO_VERDICT, None, f"evaluation withdrawn on {evaluation.withdrawn.on}"
     if recorded < planned:
         return NO_VERDICT, None, f"{recorded} of {planned} runs recorded"
     unchecked = [tally.title for tally in tallies if tally.checked == 0]

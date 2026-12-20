@@ -95,6 +95,7 @@ Do not cut the task down to what every variant can express: an evaluation asks w
 . *Keep the variants equal* except for the practice under test.
 . *Reveal nothing.* A subject sees only the variant's files. No file or directory name may mention the evaluation, the statement, or a variant.
 . *Prove the check.* It must fail the untouched files and pass the reference solution.
+. *Withdraw a faulty evaluation in the open.* Do not repair a check after its first run. Add a `[withdrawn]` table with the day (`on`) and the `reason`; the evaluation then gets no new run, and its series stay in the report without a verdict. Write a new evaluation under a new ID.
 
 == Validate
 
