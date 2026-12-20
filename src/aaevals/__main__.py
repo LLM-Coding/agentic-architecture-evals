@@ -1,12 +1,15 @@
 """Command line: the scripts a conductor and an evaluation author call.
 
     python -m aaevals validate [EVALUATION ...]
+    python -m aaevals plan EVALUATION --model MODEL
+    python -m aaevals next SERIES
     python -m aaevals run EVALUATION --variant LABEL --model MODEL
     python -m aaevals check EVALUATION --variant LABEL --workspace DIRECTORY
 
-`run` and `check` print one JSON object. `check` exits with 0 for pass and 1
-for fail; `run` exits with 0 once a run record is stored, whatever the check
-says. Both exit with 2 when they could not do their work at all.
+All but `validate` print one JSON object. `check` exits with 0 for pass and 1
+for fail. `plan` exits with 0 once the series is stored; `next` and `run` exit
+with 0 once a run record is stored, whatever it says. All exit with 2 when they
+could not do their work at all.
 """
 
 from __future__ import annotations
@@ -24,12 +27,12 @@ from aaevals.errors import ToolMissingError
 from aaevals.run import (
     RECORD_FILE,
     NotBlindError,
-    RunBrokenError,
     RunRequest,
     conduct_run,
     resolve_evaluation,
     run_directory,
 )
+from aaevals.series import DEFAULT_REPETITIONS, SeriesError, conduct_next, plan_series
 from aaevals.validation import validate_evaluation
 
 EXIT_OK, EXIT_FAILED, EXIT_ERROR = 0, 1, 2
@@ -49,15 +52,25 @@ def _parser() -> argparse.ArgumentParser:
     validate.add_argument("evaluations", nargs="*", type=Path, help="default: every directory in ./evaluations")
     validate.set_defaults(run=_validate)
 
+    plan = commands.add_parser("plan", help="plan a series: the runs of one evaluation for one subject")
+    plan.add_argument("evaluation", help="an evaluation's ID or its directory")
+    plan.add_argument("--repetitions", type=int, default=DEFAULT_REPETITIONS, help="runs per variant")
+    _add_subject_and_limits(plan)
+    _add_runs(plan)
+    plan.set_defaults(run=_plan)
+
+    following = commands.add_parser("next", help="conduct the next planned run of a series")
+    following.add_argument("series", help="the series' ID, as `plan` printed it")
+    _add_base(following)
+    _add_runs(following)
+    following.set_defaults(run=_next)
+
     run = commands.add_parser("run", help="conduct one blind run and store its record")
     run.add_argument("evaluation", help="an evaluation's ID or its directory")
     run.add_argument("--variant", required=True)
-    run.add_argument("--model", required=True, help="the subject's model, as the harness names it")
-    run.add_argument("--harness", default="claude-code", choices=sorted(HARNESSES))
-    run.add_argument("--base", type=Path, default=Path(tempfile.gettempdir()), help="where blind workspaces live")
-    run.add_argument("--runs", type=Path, default=Path("runs"), help="where run records are stored")
-    run.add_argument("--budget", type=float, default=2.0, help="cost cap of the session in USD")
-    run.add_argument("--timeout", type=int, default=900, help="time limit of the session in seconds")
+    _add_subject_and_limits(run)
+    _add_base(run)
+    _add_runs(run)
     run.set_defaults(run=_run)
 
     check = commands.add_parser("check", help="score the workspace of a run")
@@ -66,6 +79,21 @@ def _parser() -> argparse.ArgumentParser:
     check.add_argument("--workspace", required=True, type=Path)
     check.set_defaults(run=_check)
     return parser
+
+
+def _add_subject_and_limits(command: argparse.ArgumentParser) -> None:
+    command.add_argument("--model", required=True, help="the subject's model, as the harness names it")
+    command.add_argument("--harness", default="claude-code", choices=sorted(HARNESSES))
+    command.add_argument("--budget", type=float, default=2.0, help="cost cap of one session in USD")
+    command.add_argument("--timeout", type=int, default=900, help="time limit of one session in seconds")
+
+
+def _add_base(command: argparse.ArgumentParser) -> None:
+    command.add_argument("--base", type=Path, default=Path(tempfile.gettempdir()), help="where blind workspaces live")
+
+
+def _add_runs(command: argparse.ArgumentParser) -> None:
+    command.add_argument("--runs", type=Path, default=Path("runs"), help="where run records and series are stored")
 
 
 def _validate(options: argparse.Namespace) -> int:
@@ -103,10 +131,37 @@ def _run(options: argparse.Namespace) -> int:
             timeout_seconds=options.timeout,
         )
         record = conduct_run(request, HARNESSES[options.harness]())
-    except (DefinitionError, ToolMissingError, NotBlindError, RunBrokenError) as error:
+    except (DefinitionError, ToolMissingError, NotBlindError) as error:
         return _error(error)
     location = run_directory(options.runs, record) / RECORD_FILE
-    print(json.dumps({"run": record["run"], "outcome": record["check"]["outcome"], "record": str(location)}))
+    outcome = record["check"]["outcome"] if record["check"] else None
+    print(json.dumps({"run": record["run"], "status": record["status"], "outcome": outcome, "record": str(location)}))
+    return EXIT_OK
+
+
+def _plan(options: argparse.Namespace) -> int:
+    try:
+        series = plan_series(
+            resolve_evaluation(options.evaluation),
+            model=options.model,
+            harness=options.harness,
+            runs=options.runs,
+            repetitions=options.repetitions,
+            budget_usd=options.budget,
+            timeout_seconds=options.timeout,
+        )
+    except (DefinitionError, SeriesError) as error:
+        return _error(error)
+    print(json.dumps({"series": series["series"], "evaluation": series["evaluation"], "runs": len(series["runs"])}))
+    return EXIT_OK
+
+
+def _next(options: argparse.Namespace) -> int:
+    try:
+        result = conduct_next(options.series, runs=options.runs, base=options.base, harnesses=HARNESSES)
+    except (DefinitionError, ToolMissingError, NotBlindError, SeriesError) as error:
+        return _error(error)
+    print(json.dumps(result))
     return EXIT_OK
 
 

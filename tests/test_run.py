@@ -15,7 +15,7 @@ import pytest
 import aaevals.__main__ as command_line
 from aaevals.__main__ import main
 from aaevals.definition import load_evaluation
-from aaevals.run import NotBlindError, RunBrokenError, RunRequest, conduct_run, resolve_evaluation
+from aaevals.run import NotBlindError, RunRequest, conduct_run, resolve_evaluation
 from conftest import SOLVED, FakeHarness, write
 
 STARTED = datetime(2026, 12, 20, 10, 15, 0, tzinfo=timezone.utc)
@@ -52,7 +52,10 @@ def test_run_of_a_subject_that_does_nothing_is_recorded_as_fail(request_for):
 def test_record_names_what_was_run(request_for):
     record = conduct_run(request_for(), FakeHarness(SOLVED), clock=lambda: STARTED)
 
-    assert record["schema"] == 1
+    assert record["schema"] == 2
+    assert record["status"] == "completed"
+    assert record["failure"] is None
+    assert record["series"] is None
     assert record["evaluation"] == "S-900-E01"
     assert record["statement"] == "S-900"
     assert record["variant"] == "double"
@@ -164,13 +167,18 @@ def test_run_refuses_a_variant_that_ships_claude_md(request_for, evaluation_dire
     assert harness.request is None
 
 
-def test_broken_session_yields_no_record(request_for, repository):
+def test_broken_session_is_recorded_as_broken_and_has_no_check_result(request_for, repository):
+    """Traces: issue #6, acceptance criterion "A broken run is not a failed check"."""
     request = request_for()
 
-    with pytest.raises(RunBrokenError, match="error_during_execution"):
-        conduct_run(request, FakeHarness(completed=False), clock=lambda: STARTED)
+    record = conduct_run(request, FakeHarness(completed=False), clock=lambda: STARTED)
 
-    assert not (repository / "runs").exists()
+    stored = repository / "runs" / "S-900-E01" / record["run"] / "record.json"
+    assert json.loads(stored.read_text()) == record
+    assert record["status"] == "broken"
+    assert record["failure"] == "the session ended with error_during_execution"
+    assert record["check"] is None
+    assert record["subject"]["model"] == "example-model-1"
     assert list(request.base.iterdir()) == []
 
 
@@ -192,8 +200,23 @@ def test_command_line_conducts_one_run_and_prints_where_the_record_is(
 
     printed = json.loads(capsys.readouterr().out)
     assert exit_code == 0
+    assert printed["status"] == "completed"
     assert printed["outcome"] == "pass"
     assert json.loads(Path(printed["record"]).read_text())["run"] == printed["run"]
+
+
+def test_command_line_reports_a_broken_run_without_an_outcome(repository, tmp_path_factory, monkeypatch, capsys):
+    monkeypatch.chdir(repository)
+    monkeypatch.setitem(command_line.HARNESSES, "claude-code", lambda: FakeHarness(completed=False))
+    base = tmp_path_factory.mktemp("elsewhere")
+
+    exit_code = main(["run", "S-900-E01", "--variant", "double", "--model", "some-model", "--base", str(base)])
+
+    printed = json.loads(capsys.readouterr().out)
+    assert exit_code == 0
+    assert printed["status"] == "broken"
+    assert printed["outcome"] is None
+    assert json.loads(Path(printed["record"]).read_text())["status"] == "broken"
 
 
 def test_command_line_reports_a_run_that_cannot_be_blind(repository, monkeypatch, capsys):

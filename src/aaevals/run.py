@@ -18,17 +18,17 @@ from aaevals.harness import Harness, SessionRequest, SessionResult
 from aaevals.privacy import redact, redact_files
 from aaevals.workspace import prepare_workspace
 
-RECORD_SCHEMA = 1
+RECORD_SCHEMA = 2
 RECORD_FILE = "record.json"
 OUTPUT_DIRECTORY = "output"
+
+# A run whose session ran to its end is completed, and only then is it checked.
+# A broken run has no check result: it is neither a pass nor a fail.
+COMPLETED, BROKEN = "completed", "broken"
 
 
 class NotBlindError(Exception):
     """The run was not started, because its session would not have been blind."""
-
-
-class RunBrokenError(Exception):
-    """The subject's session did not run to its end, so there is nothing to check."""
 
 
 @dataclass(frozen=True)
@@ -41,6 +41,7 @@ class RunRequest:
     base: Path = field(default_factory=lambda: Path(tempfile.gettempdir()))
     budget_usd: float = 2.0
     timeout_seconds: int = 900
+    series: str | None = None
 
 
 def _utc_now() -> datetime:
@@ -58,8 +59,8 @@ def conduct_run(request: RunRequest, harness: Harness, clock: Callable[[], datet
     try:
         prepare_workspace(request.evaluation, request.variant, area.workspace)
         _require_blind(area, request.repository)
-        session = _require_completed(harness.start_session(_session_request(request, area)))
-        check = check_workspace(request.evaluation, request.variant, area.workspace)
+        session = harness.start_session(_session_request(request, area))
+        check = _check_if_completed(request, area, session)
         private = private_paths(request, area)
         record = redact(build_record(request, _run_id(started), started, clock(), session, check), private)
         store_run(run_directory(request.runs, record), record, area.workspace, private)
@@ -99,10 +100,9 @@ def _require_blind(area: RunArea, repository: Path) -> None:
         raise NotBlindError("the run would not be blind: " + "; ".join(problems))
 
 
-def _require_completed(session: SessionResult) -> SessionResult:
-    if not session.completed:
-        raise RunBrokenError(session.failure or "the session did not complete")
-    return session
+def _check_if_completed(request: RunRequest, area: RunArea, session: SessionResult) -> CheckResult | None:
+    """What a broken session left behind says nothing about the variant, so it is not checked."""
+    return check_workspace(request.evaluation, request.variant, area.workspace) if session.completed else None
 
 
 # --- operations ------------------------------------------------------------
@@ -130,18 +130,26 @@ def run_directory(runs: Path, record: dict) -> Path:
 
 
 def build_record(
-    request: RunRequest, run_id: str, started: datetime, finished: datetime, session: SessionResult, check: CheckResult
+    request: RunRequest,
+    run_id: str,
+    started: datetime,
+    finished: datetime,
+    session: SessionResult,
+    check: CheckResult | None,
 ) -> dict:
     """Every fact comes from a script or from the harness, none from an agent's own words."""
     return {
         "schema": RECORD_SCHEMA,
         "run": run_id,
+        "series": request.series,
+        "status": COMPLETED if session.completed else BROKEN,
+        "failure": None if session.completed else session.failure or "the session did not complete",
         "evaluation": request.evaluation.id,
         "statement": request.evaluation.statement,
         "variant": request.variant,
         "started_at": _timestamp(started),
         "finished_at": _timestamp(finished),
-        "check": {"outcome": check.outcome, "violations": list(check.violations)},
+        "check": {"outcome": check.outcome, "violations": list(check.violations)} if check else None,
         "subject": {
             "harness": session.harness,
             "harness_version": session.harness_version,
