@@ -16,7 +16,7 @@ from pathlib import Path
 
 from aaevals.check import PASS, check_workspace
 from aaevals.definition import DefinitionError, load_evaluation
-from aaevals.rendering import ToolMissingError
+from aaevals.errors import ToolMissingError
 from aaevals.validation import validate_evaluation
 
 EXIT_OK, EXIT_FAILED, EXIT_ERROR = 0, 1, 2

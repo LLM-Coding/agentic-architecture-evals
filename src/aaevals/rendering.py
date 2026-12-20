@@ -14,15 +14,13 @@ from pathlib import Path
 
 from markdown_it import MarkdownIt
 
+from aaevals.errors import ToolMissingError
+
 ASCIIDOCTOR_TIMEOUT_SECONDS = 60
 
 
 class RenderError(Exception):
     """This document cannot be rendered."""
-
-
-class ToolMissingError(Exception):
-    """A renderer is not installed; no document of its type can be rendered."""
 
 
 def render_text(document: Path) -> str:
