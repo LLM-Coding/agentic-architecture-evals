@@ -3,13 +3,15 @@
     python -m aaevals validate [EVALUATION ...]
     python -m aaevals plan EVALUATION --model MODEL
     python -m aaevals next SERIES
+    python -m aaevals verdict STATEMENT
     python -m aaevals run EVALUATION --variant LABEL --model MODEL
     python -m aaevals check EVALUATION --variant LABEL --workspace DIRECTORY
 
 All but `validate` print one JSON object. `check` exits with 0 for pass and 1
 for fail. `plan` exits with 0 once the series is stored; `next` and `run` exit
-with 0 once a run record is stored, whatever it says. All exit with 2 when they
-could not do their work at all.
+with 0 once a run record is stored, whatever it says; `verdict` exits with 0
+once the report is written. All exit with 2 when they could not do their work
+at all.
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ from aaevals.check import PASS, check_workspace
 from aaevals.claude_code import ClaudeCode
 from aaevals.definition import DefinitionError, load_evaluation
 from aaevals.errors import ToolMissingError
+from aaevals.report import write_report
 from aaevals.run import (
     RECORD_FILE,
     NotBlindError,
@@ -34,6 +37,7 @@ from aaevals.run import (
 )
 from aaevals.series import DEFAULT_REPETITIONS, SeriesError, conduct_next, plan_series
 from aaevals.validation import validate_evaluation
+from aaevals.verdict import VerdictError, VerdictReport, derive_report
 
 EXIT_OK, EXIT_FAILED, EXIT_ERROR = 0, 1, 2
 HARNESSES = {"claude-code": ClaudeCode}
@@ -64,6 +68,12 @@ def _parser() -> argparse.ArgumentParser:
     _add_base(following)
     _add_runs(following)
     following.set_defaults(run=_next)
+
+    verdict = commands.add_parser("verdict", help="derive the verdicts of a statement from its run records")
+    verdict.add_argument("statement", help="the statement's ID, for example S-001")
+    verdict.add_argument("--verdicts", type=Path, default=Path("verdicts"), help="where verdict reports are written")
+    _add_runs(verdict)
+    verdict.set_defaults(run=_verdict)
 
     run = commands.add_parser("run", help="conduct one blind run and store its record")
     run.add_argument("evaluation", help="an evaluation's ID or its directory")
@@ -163,6 +173,30 @@ def _next(options: argparse.Namespace) -> int:
         return _error(error)
     print(json.dumps(result))
     return EXIT_OK
+
+
+def _verdict(options: argparse.Namespace) -> int:
+    try:
+        report = derive_report(options.statement, runs=options.runs)
+        location = write_report(report, options.verdicts, options.runs)
+    except (DefinitionError, VerdictError) as error:
+        return _error(error)
+    print(json.dumps({"statement": report.statement, "report": str(location), "verdicts": _verdict_lines(report)}))
+    return EXIT_OK
+
+
+def _verdict_lines(report: VerdictReport) -> list[dict]:
+    return [
+        {
+            "evaluation": verdict.evaluation,
+            "series": verdict.series,
+            "subject": "; ".join(verdict.subjects),
+            "verdict": verdict.answer,
+            "label": verdict.label,
+        }
+        for evaluation in report.evaluations
+        for verdict in evaluation.verdicts
+    ]
 
 
 def _check(options: argparse.Namespace) -> int:

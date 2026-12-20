@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
 
 from aaevals.blind import instruction_files_above
+from aaevals.definition import load_evaluation
 from aaevals.harness import SessionResult, Usage
+from aaevals.series import conduct_next, load_series, plan_series
 
 STATEMENT = """\
 id = "S-900"
@@ -86,6 +89,9 @@ SOLVED = {
     "manual.md": "# Manual\n\nPaint the green door every year.\n",
 }
 
+# Enough for the variant with one file, too little for the variant with two.
+HALF_SOLVED = {"handbook.md": SOLVED["handbook.md"]}
+
 
 class FakeHarness:
     """A subject that edits the workspace as told, and remembers what it was given.
@@ -94,9 +100,17 @@ class FakeHarness:
     Like a real subject it was once denied a look at its parent directory.
     """
 
-    def __init__(self, edits: dict[str, str] | None = None, completed: bool = True):
+    def __init__(
+        self,
+        edits: dict[str, str] | None = None,
+        completed: bool = True,
+        model: str = "example-model-1",
+        usage: Usage = USAGE,
+    ):
         self.edits = edits or {}
         self.completed = completed
+        self.model = model
+        self.usage = usage
         self.requests = []
         self.seen = {}
 
@@ -119,10 +133,44 @@ class FakeHarness:
             failure=None if self.completed else "the session ended with error_during_execution",
             harness="Fake Harness",
             harness_version="1.2.3",
-            model="example-model-1",
-            models_used=("example-model-1",),
-            usage=USAGE,
+            model=self.model,
+            models_used=(self.model,),
+            usage=self.usage,
             permission_mode="acceptEdits",
             denied_actions=({"tool": "Bash", "input": {"command": f"ls {request.workspace.parent}"}},),
             active={"tools": ["Edit"], "mcp_servers": [], "skills": [], "plugins": []},
         )
+
+
+def ticking_clock(start: datetime = datetime(2026, 12, 20, 10, 0, tzinfo=timezone.utc)):
+    """A clock that moves one minute with every look, so every run gets a time of its own."""
+    moments = iter(start + timedelta(minutes=minute) for minute in range(10_000))
+    return lambda: next(moments)
+
+
+@pytest.fixture
+def conduct_series(repository, evaluation_directory, tmp_path_factory, monkeypatch):
+    """Plan a series and conduct its runs; the given subjects take the runs in turn.
+
+    The variants take turns too: "single", "double", "single", "double", ...
+    """
+    monkeypatch.chdir(repository)
+    base = tmp_path_factory.mktemp("elsewhere")
+    clock = ticking_clock()
+    runs = repository / "runs"
+
+    def conduct(*subjects: FakeHarness, repetitions: int = 2, conducted: int | None = None) -> dict:
+        series = plan_series(
+            load_evaluation(evaluation_directory),
+            model="some-model",
+            harness="fake",
+            runs=runs,
+            repetitions=repetitions,
+            clock=clock,
+        )
+        for position in range(len(series["runs"]) if conducted is None else conducted):
+            subject = subjects[position % len(subjects)]
+            conduct_next(series["series"], runs=runs, base=base, harnesses={"fake": lambda: subject}, clock=clock)
+        return load_series(series["series"], runs)
+
+    return conduct
