@@ -34,14 +34,15 @@ Markdown 79,720
 
 Context:: Writing a new document
 Suspected mechanism:: Fluency: a model has read far more Markdown than AsciiDoc, so it slips more easily where AsciiDoc is asked for.
+Withdrawn on 2026-12-20:: Two faults. The task asks only for what both formats can express, which hides the advantages an approach may have. And the check failed a sound page for its wording: it asks for the words "repeat the request" where the page says "Repeats the request".
 
 [cols="4,3,2,4,4,3"]
 |===
 |Subject |Verdict |Label |Runs passed |Mean tokens per run |Date
 
 |Claude Code 2.1.353 with claude-haiku-5-5
-|Markdown better
-|fragile
+|no verdict: evaluation withdrawn on 2026-12-20
+|-
 |AsciiDoc 3 of 4 +
 Markdown 4 of 4
 |AsciiDoc 106,967 +

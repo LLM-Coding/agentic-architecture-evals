@@ -3,6 +3,14 @@ statement = "S-001"
 context = "Writing a new document"
 title = "Write a page"
 
+# This evaluation gets no new run, and its series get no verdict.
+[withdrawn]
+on = "2026-12-20"
+reason = """
+Two faults. The task asks only for what both formats can express, which hides the advantages \
+an approach may have. And the check failed a sound page for its wording: it asks for the words \
+"repeat the request" where the page says "Repeats the request"."""
+
 # The prompt names no format and no file extension: the workspace alone tells
 # the subject which format to write.
 [task]
