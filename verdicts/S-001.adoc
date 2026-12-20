@@ -30,6 +30,30 @@ Markdown 79,720
 ** AsciiDoc: pass, pass, pass, pass
 ** Markdown: pass, pass, pass, pass
 
+== S-001-E02: Write a page
+
+Context:: Writing a new document
+Suspected mechanism:: Fluency: a model has read far more Markdown than AsciiDoc, so it slips more easily where AsciiDoc is asked for.
+
+[cols="4,3,2,4,4,3"]
+|===
+|Subject |Verdict |Label |Runs passed |Mean tokens per run |Date
+
+|Claude Code 2.1.353 with claude-haiku-5-5
+|Markdown better
+|fragile
+|AsciiDoc 3 of 4 +
+Markdown 4 of 4
+|AsciiDoc 106,967 +
+Markdown 77,223
+|2026-12-20
+|===
+
+.Runs
+* Series link:../results/S-001-E02/20261220T211354Z-5538.json[20261220T211354Z-5538], Claude Code 2.1.353 with claude-haiku-5-5
+** AsciiDoc: fail, pass, pass, pass
+** Markdown: pass, pass, pass, pass
+
 == How to read a verdict
 
 Verdict:: The variant with the higher share of passed runs is better. Equal shares are "no difference".
