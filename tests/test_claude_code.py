@@ -114,7 +114,7 @@ def test_what_was_active_is_listed():
     session = read_event_stream(STREAM)
 
     assert session.permission_mode == "acceptEdits"
-    assert session.permission_denials == 0
+    assert session.denied_actions == ()
     assert session.active["tools"] == ["Bash", "Edit", "Glob", "Grep", "Read", "Write"]
     assert session.active["mcp_servers"] == []
     assert len(session.active["skills"]) == 20
@@ -143,7 +143,10 @@ def test_lines_that_are_no_events_are_ignored():
     assert session.completed
 
 
-def test_denied_actions_are_counted():
-    session = read_event_stream(result_event(permission_denials=[{"tool_name": "Bash"}, {"tool_name": "Bash"}]))
+def test_denied_actions_are_named_with_what_the_subject_tried():
+    """A real entry from spike 001: the subject wanted to list its parent directory."""
+    denial = {"tool_name": "Bash", "tool_use_id": "toolu_01", "tool_input": {"command": "ls .."}}
 
-    assert session.permission_denials == 2
+    session = read_event_stream(result_event(permission_denials=[denial]))
+
+    assert session.denied_actions == ({"tool": "Bash", "input": {"command": "ls .."}},)

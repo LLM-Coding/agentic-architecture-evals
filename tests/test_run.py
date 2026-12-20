@@ -60,7 +60,7 @@ class FakeHarness:
             models_used=("example-model-1",),
             usage=USAGE,
             permission_mode="acceptEdits",
-            permission_denials=0,
+            denied_actions=({"tool": "Bash", "input": {"command": "ls .."}},),
             active={"tools": ["Edit"], "mcp_servers": [], "skills": [], "plugins": []},
         )
 
@@ -132,7 +132,8 @@ def test_record_takes_model_version_and_tokens_from_the_harness(request_for):
     }
     assert record["session"] == {
         "permission_mode": "acceptEdits",
-        "permission_denials": 0,
+        "permission_denials": 1,
+        "denied_actions": [{"tool": "Bash", "input": {"command": "ls .."}}],
         "active": {"tools": ["Edit"], "mcp_servers": [], "skills": [], "plugins": []},
     }
 

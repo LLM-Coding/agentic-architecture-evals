@@ -132,7 +132,8 @@ def build_record(
         "usage": asdict(session.usage) if session.usage else None,
         "session": {
             "permission_mode": session.permission_mode,
-            "permission_denials": session.permission_denials,
+            "permission_denials": len(session.denied_actions),
+            "denied_actions": list(session.denied_actions),
             "active": session.active,
         },
         # conduct_run refuses to start a session unless all of these hold.

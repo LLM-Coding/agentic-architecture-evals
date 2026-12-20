@@ -44,7 +44,7 @@ class SessionResult:
     models_used: tuple[str, ...]
     usage: Usage | None
     permission_mode: str | None
-    permission_denials: int
+    denied_actions: tuple[dict, ...]
     active: dict[str, list[str]]
 
 

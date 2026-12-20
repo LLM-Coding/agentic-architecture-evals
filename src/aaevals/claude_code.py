@@ -86,7 +86,7 @@ def read_event_stream(stream: str) -> SessionResult:
         models_used=tuple((result or {}).get("modelUsage", {})),
         usage=_usage(result),
         permission_mode=init.get("permissionMode"),
-        permission_denials=len((result or {}).get("permission_denials", [])),
+        denied_actions=tuple(_denied_action(denial) for denial in (result or {}).get("permission_denials", [])),
         active={
             "tools": _names(init.get("tools", [])),
             "mcp_servers": _names(init.get("mcp_servers", [])),
@@ -129,6 +129,10 @@ def _usage(result: dict | None) -> Usage | None:
         turns=result.get("num_turns"),
         duration_ms=result.get("duration_ms"),
     )
+
+
+def _denied_action(denial: dict) -> dict:
+    return {"tool": denial.get("tool_name"), "input": denial.get("tool_input")}
 
 
 def _names(entries: list) -> list[str]:
