@@ -5,7 +5,7 @@
 :icons: font
 
 [horizontal]
-Status:: Draft 0.10 -- kickoff discussion, first decisions, the lessons of spike 001, the first four stories, and the lessons of the first series
+Status:: Draft 0.11 -- kickoff discussion, first decisions, the lessons of spike 001, the first four stories, and the lessons of the first series
 Date:: 2026-12-20
 Owner:: Ralf D. Müller
 Home:: iSAQB working group (planned); open repository `LLM-Coding/agentic-architecture-evals`; English only
@@ -190,6 +190,7 @@ The matrix answers two cross-cutting questions:
 . *Four runs per variant and subject by default.* Fewer where the outcome is evidently deterministic. More is not required.
 . *Stable or fragile.* _Stable_: every run of one variant passes and every run of the other fails, or all runs of both variants agree. Everything else is _fragile_. Fragile is a result, not a failure. The variant with the higher share of passed runs is the better one; equal shares are "no difference" *[A]*.
 . *"No difference" is a valid verdict.* It is the expected result wherever the harness already does what the practice prescribes.
+. *An approach is judged by the work an agent does with it.* The question behind every statement is which approach serves agentic coding best, and software architecture with LLMs in particular. So a task is real architecture work on a small system: change code under architecture decisions, answer an impact question, make a decision, find a violation. The check looks at the result of that work -- is it correct, does it keep the architecture, what does it cost in tokens -- not at the form of a document. Where no test can decide, a judge with fixed criteria does.
 . *An evaluation asks whether an approach brings an advantage.* Its task states an outcome a project wants; it is not cut down to what every variant can express. Each variant reaches the outcome with all its means, the features the other lacks among them. A feature one variant lacks is a legitimate cause of a difference, not an unfair task. An earlier rule of this document said the opposite -- "an evaluation measures the agent's skill, not the format's capability" -- and was withdrawn on 2026-12-20 as an error.
 . *Each run records* the check result, token usage, harness version, model ID, and date. Token usage means the subject's session; the conductor's own usage is overhead *[A]*.
 . *The repository keeps facts, not files.* It keeps one series record per series: the facts of every run, as a script measured them. The files a subject wrote stay on the machine that ran the series, for a look when a result surprises; they are not published. Who doubts a verdict conducts the evaluation again. The price: a later judge cannot judge old runs again; it needs new ones.
@@ -197,6 +198,7 @@ The matrix answers two cross-cutting questions:
 . *A broken run is not a failed check.* A run whose session did not run to its end is recorded as _broken_, with the reason and without a check result. It keeps its place in the series and is not repeated. The verdict counts it, and it does not enter the label. A variant without a checked run gets no verdict, and neither does a series with runs still to come *[A]*.
 . *Token cost is a measure of its own.* A verdict shows, per variant, the mean per completed run of all tokens the harness reports: input, cache writes, cache reads, and output. Token cost carries no label *[A]*.
 . *The check is fixed before the first run.* Null and negative results are published *[A]*.
+. *A faulty evaluation is withdrawn in the open.* Its definition says that it is withdrawn, and why. Its series stay in the repository; the verdict report shows them without a verdict. Nobody repairs a check after a run and counts the old runs again.
 . *Verdicts age.* Each carries its date and versions; reruns with new models are expected *[A]*. A rerun is a new series with a verdict of its own; the report hides no series.
 . *A verdict depends on the series records alone.* The same records give the same report, whenever a script writes it.
 . *Runs are isolated.* Each run gets its own session with a fresh context. The conductor never performs the task in its own context.
@@ -225,14 +227,21 @@ The wording below is a first draft too -- each statement is sharpened when its f
 |S-009 |Tooling |docToolchain dacli vs. bare harness *[A]* -- tool name was unclear in the kickoff; confirm
 |S-010 |Process framework |Spec-driven development frameworks vs. bare harness
 |S-011 |Format |PlantUML vs. Mermaid for C4 context diagrams, each in its usual document format: AsciiDoc and Markdown
+|S-012 |Method |Architecture documentation with decisions (arc42, ADRs) beside the code vs. bare codebase
 |===
 
-The first series of S-001 taught a lesson: its task, "Edit a shared paragraph", is too easy to tell the variants apart.
-Every run passed.
-The result stays published; the next evaluations ask for more.
-S-001 gets a second evaluation, "Write a page".
-Its first form asked only for what both formats can express; that form follows the withdrawn rule and is to be reworked.
-The diagram goes to S-011, because a context diagram compares two toolchains, not two document formats.
+=== The order was wrong at first
+
+The walking skeleton used S-001 because a format is easy to check.
+Then the easy check set the course: two evaluations asked how well an agent writes a format, down to the cells of a table.
+That is a detail of an approach, not an approach.
+
+Decided on 2026-12-20:
+
+* S-012 comes first: does documented architecture make an agent's work better than the bare code?
+* S-003 follows: the same information, structured by arc42 or not.
+* S-010 follows: a spec-driven development framework against the bare harness.
+* S-001 and S-011 rest. The first evaluation of S-001 stays published with its result, "no difference". The second, "Write a page", is withdrawn: it follows the withdrawn rule, and its check failed a sound page for its wording.
 
 == Scope
 
@@ -274,8 +283,8 @@ Later slices widen the matrix; they do not rebuild the chain.
 |Plain-text verdict with stability label
 
 |*Slice 2*
-|S-011
-|A second, harder evaluation for S-001; a first one for S-011
+|S-012
+|One evaluation of architecture work: change code under architecture decisions
 |All three first harnesses, the other current Anthropic models
 |Token usage recorded
 |Matrix with token cost
