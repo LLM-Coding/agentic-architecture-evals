@@ -319,7 +319,7 @@ Later slices widen the matrix; they do not rebuild the chain.
 |Claude Code loads it, but a `CLAUDE.md` beside it shadows it (spike 001). Verify the other harnesses on their first run *[A]*
 
 |R13 |A subject with shell access reads outside its workspace: other runs, this repository
-|Own parent directory per run; restrict permissions or sandbox the run *[A]*
+|Own parent directory per run for now; a sandbox once a real task needs it
 |===
 
 == Open questions
