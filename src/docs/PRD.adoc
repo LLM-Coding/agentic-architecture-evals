@@ -348,8 +348,8 @@ Later slices widen the matrix; they do not rebuild the chain.
 |R12 |A harness does not load `AGENTS.md` by itself, so its subject never sees the instructions
 |Claude Code loads it, but a `CLAUDE.md` beside it shadows it (spike 001). Verify the other harnesses on their first run *[A]*
 
-|R13 |A subject with shell access reads outside its workspace: other runs, this repository
-|Own parent directory per run for now; a sandbox once a real task needs it
+|R13 |A subject with shell access reads outside its workspace: other runs, this repository. And the check of a project runs code a subject wrote
+|Own parent directory per run. The check runs the code in a copy of the workspace, with a time limit and a scrubbed environment. A sandbox is still owed
 
 |R14 |Published data carries private data of the person who ran an evaluation: account data, paths, names
 |The repository keeps series records only: chosen facts, no file a subject wrote, no command it ran. The local files of a run stay on the machine that ran it

@@ -44,7 +44,7 @@ must_not_contain = ['\b(three|3) replicas\b']
 The check renders every document of the variant and matches the facts against the text a reader sees.
 Facts are regular expressions; case does not matter.
 
-== Two kinds of check
+== Three kinds of check
 
 `facts`:: For a task that changes existing documents.
 Every document must state the facts in `must_contain` and none of those in `must_not_contain`.
@@ -86,6 +86,31 @@ Texts are compared without regard to case and spacing.
 A page that renders with a warning fails.
 
 A document the subject is to write is missing from the variant's files; it needs only a reference solution.
+
+`project`:: For a task that changes code.
+The check judges the work: hidden tests, and import rules that keep the architecture.
+
+[source,toml]
+----
+[variants.bare]
+title = "Bare codebase"                  # a project needs no list of documents
+
+[check]
+kind = "project"
+tests = "check/tests"                    # hidden tests, beside evaluation.toml
+timeout_seconds = 120
+
+[[check.imports]]
+module = "parcel_tracker/api.py"
+forbidden = ["parcel_tracker.store"]
+rule = "ADR-001: the customer API talks to the tracking service only"
+----
+
+The hidden tests are never part of a workspace.
+The check lays them over a copy of the workspace and runs them there with pytest; settings the subject left do not count.
+Write each hidden test so that it fails alone: reach for a new name inside the test, not in an import at the top.
+Name a test after what it proves: its name, in plain words, is the violation a reader sees.
+An import rule is read from the source, without running it.
 State the outcome a project wants.
 Do not cut the task down to what every variant can express: an evaluation asks whether an approach brings an advantage, and a feature one variant lacks is part of the answer.
 

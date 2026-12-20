@@ -1,0 +1,108 @@
+= Parcel Tracker: Architecture Documentation
+:sectnums:
+
+This document follows the arc42 template. Sections that have nothing to say yet are left out.
+
+== Introduction and Goals
+
+Parcel Tracker shows customers where their parcel is.
+Carriers push status events; customers ask for the current status.
+
+.Quality goals
+[cols="1,4"]
+|===
+|Goal |What it means here
+
+|Reliability
+|Carriers and mobile clients resend what they are not sure arrived. Nothing may happen twice because of that.
+
+|Auditability
+|What the system once knew about a parcel stays known. Nobody can rewrite the history of a parcel.
+
+|Changeability
+|The rules of tracking live in one place and can change without the callers noticing.
+|===
+
+== Solution Strategy
+
+* The system keeps events, not states. The status of a parcel is read from its events.
+* One component takes in every event and drops what it has seen before.
+* Callers reach the rules through one service.
+
+== Building Block View
+
+[cols="2,5,3"]
+|===
+|Building block |Responsibility |May use
+
+|Customer API (`api.py`)
+|What customers call.
+|Tracking service
+
+|Carrier endpoint (`carrier.py`)
+|Where carriers push their events.
+|Event ingest
+
+|Tracking service (`service.py`)
+|The rules of the Parcel Tracker.
+|Event ingest to write, event log to read
+
+|Event ingest (`ingest.py`)
+|Takes in every event; drops an event it has seen.
+|Event log
+
+|Event log (`store.py`)
+|What happened to every parcel, in the order it became known.
+|--
+
+|Application (`app.py`)
+|Wires the parts together.
+|All
+|===
+
+== Crosscutting Concepts
+
+=== Events
+
+An event says what happened to a parcel, and when.
+Every event has an ID.
+A carrier chooses the IDs of its events.
+The system gives its own events the ID `<parcel id>:<kind>`, for example `p-1:registered`.
+
+=== Repeatable commands
+
+A caller may send the same command again; mobile clients do so after a timeout.
+The second call changes nothing and is no error.
+This follows from the event IDs: the same command makes the same event, and the event ingest drops it.
+
+== Architecture Decisions
+
+=== ADR-001: Callers talk to the tracking service only
+
+Status:: Accepted
+
+Context:: The customer API will grow. If it reached into the event log or the event ingest, the rules of tracking would spread over the callers.
+
+Decision:: The customer API uses the tracking service and nothing else. It imports neither the event log nor the event ingest. Every rule lives in the tracking service.
+
+Consequences:: A new operation for customers needs a method of the tracking service, even a small one. In return, a rule changes in one place.
+
+=== ADR-002: One writer, and commands that can be repeated
+
+Status:: Accepted
+
+Context:: Carriers resend events, and mobile clients resend commands. Without care, a parcel would be registered twice or an event stored twice.
+
+Decision:: Every event enters the event log through `EventIngest.accept`, the system's own events too. Nobody else appends to the event log. The system gives its own events the ID `<parcel id>:<kind>`. A repeated command therefore makes an event the event ingest has seen, and nothing changes. A repeated command is not an error.
+
+Consequences:: An operation must not refuse a command only because it was sent before. It must not write to the event log by another way, or the protection against duplicates is gone.
+
+=== ADR-003: The event log is append-only
+
+Status:: Accepted
+
+Context:: Support and carriers must be able to see what the system knew about a parcel, and when.
+
+Decision:: No event is ever changed or removed. The status of a parcel is not stored; it is read from the parcel's events. A change of mind is a new event.
+
+Consequences:: To undo something, add an event. There is no field to set and no record to delete.
