@@ -49,7 +49,7 @@ This product builds it.
 |A check decides the outcome. No human judge -- it only slows the work down.
 
 |G3 |Evaluate across harnesses and models
-|The same evaluation runs unchanged on GitHub Copilot, Claude Code, and AWS Kiro first, on other harnesses later, each with several models. Anthropic's models are the first subject models.
+|The same evaluation runs unchanged on GitHub Copilot, Claude Code, and AWS Kiro first, on other harnesses later, each with several models. Anthropic's current models are the first subject models.
 
 |G4 |Deliver differentiated verdicts
 |A verdict says where a practice helps, where it does not, and why.
@@ -138,6 +138,8 @@ Variant:: One condition of the experiment.
 A _comparison_ statement has two variants (A vs. B).
 A _benefit_ statement compares the practice against a _baseline_: the bare harness without it *[A]*.
 Check:: The automated step that scores the result of a run without human help: a script, or an LLM judge where no script can decide.
+Judge:: The model that scores a run where no script can decide.
+It is the conductor's model, by default the strongest one available, in a blind session of its own.
 Run:: One execution of one variant by one subject, in a session and a workspace of its own.
 Verdict:: The answer to a statement, derived from the runs: per context and subject, with a stability label and token cost.
 
@@ -176,11 +178,12 @@ The matrix answers two cross-cutting questions:
 == Measurement rules
 
 . *Checks are automated.* Prefer deterministic checks: tests pass, a file validates, a diagram compiles, an answer matches.
-. *No human judge.* An LLM judge is allowed where no deterministic check exists. The verdict names the judge *[A]*.
+. *No human judge.* An LLM judge is allowed where no deterministic check exists.
+. *The judge is blind.* It is the conductor's model, by default the strongest one available, but it judges in a session of its own. It sees the run's output and the scoring criteria, never the variant. One judge model scores all runs of a verdict. The verdict names the judge model and its version *[A]*.
 . *Four runs per variant and subject by default.* Fewer where the outcome is evidently deterministic. More is not required.
 . *Stable or fragile.* _Stable_: all runs point the same way. _Fragile_: the runs flip. Fragile is a result, not a failure.
 . *"No difference" is a valid verdict.* It is the expected result wherever the harness already does what the practice prescribes.
-. *Each run records* the check result, token usage, harness version, model ID, and date. Token usage means the subject's session; the conductor's own usage is overhead *[A]*.
+. *Each run records* the check result, token usage, harness version, model ID, and date. Token usage means the subject's session; the conductor's own usage is overhead *[A]*. The run record keeps the subject's output, so a later judge can re-judge without new runs *[A]*.
 . *The check is fixed before the first run.* Null and negative results are published *[A]*.
 . *Verdicts age.* Each carries its date and versions; reruns with new models are expected *[A]*.
 . *Runs are isolated.* Each run gets its own session with a fresh context. The conductor never performs the task in its own context.
@@ -229,6 +232,7 @@ The wording below is a first draft too -- each statement is sharpened when its f
 |Could |LLM-judge checks
 |Won't (now) |Human-judged evaluations
 |Won't (now) |Statistical significance testing
+|Won't (now) |Older model generations -- the first matrix holds current models only
 |Won't (now) |Hosted service -- everyone runs evaluations with their own accounts *[A]*
 |===
 
@@ -244,14 +248,14 @@ Later slices widen the matrix; they do not rebuild the chain.
 |*Slice 1*
 |S-001
 |One evaluation, two variants
-|One harness, one subject model, four blind runs, conducted by protocol
+|One harness, two subject models -- the strongest and the cheapest current Anthropic model -- with four blind runs each, conducted by protocol
 |One deterministic check
 |Plain-text verdict with stability label
 
 |*Slice 2*
 |--
 |Second context for S-001
-|All three first harnesses, second model
+|All three first harnesses, the other current Anthropic models
 |Token usage recorded
 |Matrix with token cost
 
@@ -306,7 +310,7 @@ Later slices widen the matrix; they do not rebuild the chain.
 |Own session with fresh context per run; blind workspace
 
 |R10 |An LLM judge favours its own model or drifts between versions
-|Deterministic checks first; name judge model and version in every verdict
+|Deterministic checks first; blind judge session; one judge model per verdict, named with its version
 
 |R11 |Personal settings of the person who starts the evaluation leak into runs: global instruction files, memory, skills, MCP servers
 |The protocol prescribes a clean profile for subject sessions; the run record lists what was active *[A]*
@@ -317,8 +321,6 @@ Later slices widen the matrix; they do not rebuild the chain.
 
 == Open questions
 
-. *Which of Anthropic's models form the first matrix?* Anthropic's models come first; tiers and generations are open.
-. *Which model judges?* Proposal: the conductor's model, by default the strongest one available, but in a blind session of its own -- never in the conductor's context, which knows the variants. One judge model per verdict. Run records keep the subject's output, so a later judge can re-judge without new runs.
 . *What exactly makes a comparison stable?* Proposal: every run of one variant passes and every run of the other fails, or all runs of both agree.
 . *Where do runs execute, and who pays?* Local machines, CI, sponsored accounts?
 . *Under which license is the repository published?*
