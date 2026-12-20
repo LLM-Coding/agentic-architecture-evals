@@ -49,6 +49,33 @@ class FactCheck:
 
 
 @dataclass(frozen=True)
+class LinkCheck:
+    """A link a page must hold. The target is a regular expression over the whole target."""
+
+    text: str
+    target: str
+
+
+@dataclass(frozen=True)
+class PageCheck:
+    """What a reader must find on the rendered page. Only title and sections are required.
+
+    Steps and bullets are regular expressions, one per item, in order.
+    """
+
+    title: str
+    sections: tuple[str, ...]
+    table_header: tuple[str, ...] = ()
+    table_rows: tuple[tuple[str, ...], ...] = ()
+    code_language: str | None = None
+    code_text: str | None = None
+    steps: tuple[str, ...] = ()
+    bullets: tuple[tuple[str, ...], ...] = ()
+    links: tuple[LinkCheck, ...] = ()
+    must_not_show: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class Evaluation:
     id: str
     statement: str
@@ -56,7 +83,7 @@ class Evaluation:
     title: str
     prompt: str
     variants: tuple[Variant, ...]
-    check: FactCheck
+    check: FactCheck | PageCheck
     directory: Path
 
     def variant(self, label: str) -> Variant:
@@ -138,8 +165,10 @@ def _parse_variant(label: str, table: dict, where: str) -> Variant:
     )
 
 
-def _parse_check(table: dict, where: str) -> FactCheck:
+def _parse_check(table: dict, where: str) -> FactCheck | PageCheck:
     kind = _text(table, "kind", where, "[check]")
+    if kind == "page":
+        return _parse_page_check(table, where)
     if kind != "facts":
         raise DefinitionError(f"{where}: [check] has unknown kind '{kind}'")
     check = FactCheck(
@@ -151,11 +180,58 @@ def _parse_check(table: dict, where: str) -> FactCheck:
     return check
 
 
+def _parse_page_check(table: dict, where: str) -> PageCheck:
+    expected, code, steps = table.get("table", {}), table.get("code", {}), table.get("steps", {})
+    check = PageCheck(
+        title=_text(table, "title", where, "[check]"),
+        sections=_texts(table, "sections", where, "[check]"),
+        table_header=_texts(expected, "header", where, "[check.table]", required=False),
+        table_rows=tuple(_texts({"row": row}, "row", where, "[check.table] rows") for row in expected.get("rows", [])),
+        code_language=code.get("language"),
+        code_text=code.get("text"),
+        steps=_texts(steps, "items", where, "[check.steps]", required=False),
+        bullets=tuple(
+            _texts({"of": below}, "of", where, "[check.steps] bullets", required=False)
+            for below in steps.get("bullets", [])
+        ),
+        links=tuple(
+            LinkCheck(
+                text=_text(link, "text", where, "[[check.links]]"),
+                target=_text(link, "target", where, "[[check.links]]"),
+            )
+            for link in table.get("links", [])
+        ),
+        must_not_show=_texts(table, "must_not_show", where, "[check]", required=False),
+    )
+    _require_sound_page_check(check, where)
+    return check
+
+
+def _require_sound_page_check(check: PageCheck, where: str) -> None:
+    for row in check.table_rows:
+        if len(row) != len(check.table_header):
+            raise DefinitionError(
+                f"{where}: [check.table] has a row of {len(row)} cells under a header of {len(check.table_header)}"
+            )
+    if check.bullets and len(check.bullets) != len(check.steps):
+        raise DefinitionError(
+            f"{where}: [check.steps] has bullets for {len(check.bullets)} steps, but {len(check.steps)} steps"
+        )
+    patterns = (
+        *check.steps,
+        *(bullet for below in check.bullets for bullet in below),
+        *(link.target for link in check.links),
+        *check.must_not_show,
+    )
+    for pattern in patterns:
+        _require_regular_expression(pattern, where)
+
+
 def _require_regular_expression(pattern: str, where: str) -> None:
     try:
         re.compile(pattern)
     except re.error as error:
-        raise DefinitionError(f"{where}: [check] fact '{pattern}' is no regular expression: {error}") from error
+        raise DefinitionError(f"{where}: [check] '{pattern}' is no regular expression: {error}") from error
 
 
 def _table(data: dict, key: str, where: str) -> dict:

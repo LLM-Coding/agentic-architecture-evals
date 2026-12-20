@@ -58,8 +58,16 @@ def test_one_variant_is_not_a_comparison(repository, evaluation_directory):
 
 def test_listed_document_must_exist(repository, evaluation_directory):
     (evaluation_directory / "variants" / "double" / "manual.md").unlink()
+    (evaluation_directory / "reference" / "double" / "manual.md").unlink()
 
     assert "S-900-E01: variant 'double' lacks document manual.md" in problems(repository, evaluation_directory)
+
+
+def test_document_the_subject_is_to_write_needs_only_a_reference_solution(repository, evaluation_directory):
+    """Traces: issue #10. A task may ask for a new document; then the variant starts without it."""
+    (evaluation_directory / "variants" / "double" / "manual.md").unlink()
+
+    assert problems(repository, evaluation_directory) == []
 
 
 def test_check_that_passes_an_untouched_workspace_is_a_problem(repository, evaluation_directory):

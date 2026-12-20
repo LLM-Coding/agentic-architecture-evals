@@ -41,11 +41,11 @@ def _statement_problems(evaluation: Evaluation, statements_directory: Path) -> l
 def _variant_problems(evaluation: Evaluation) -> list[str]:
     problems = [] if len(evaluation.variants) >= 2 else ["needs at least two variants"]
     for variant in evaluation.variants:
-        directory = evaluation.variant_directory(variant.label)
+        homes = (evaluation.variant_directory(variant.label), evaluation.reference_directory(variant.label))
         problems += [
             f"variant '{variant.label}' lacks document {document}"
             for document in variant.documents
-            if not (directory / document).is_file()
+            if not any((home / document).is_file() for home in homes)
         ]
     return problems
 

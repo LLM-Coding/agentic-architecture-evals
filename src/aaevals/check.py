@@ -5,9 +5,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from aaevals.definition import Evaluation
+from aaevals.definition import Evaluation, FactCheck, PageCheck
 from aaevals.facts import fact_violations
-from aaevals.rendering import RenderError, render_text
+from aaevals.page import outline
+from aaevals.pagecheck import page_violations
+from aaevals.rendering import Rendered, RenderError, html_to_text, render
 
 PASS = "pass"
 FAIL = "fail"
@@ -20,19 +22,30 @@ class CheckResult:
 
 
 def check_workspace(evaluation: Evaluation, variant_label: str, workspace: Path) -> CheckResult:
-    """Render the variant's documents in the workspace and match the facts.
+    """Render the variant's documents in the workspace and hold them against the check.
 
-    A document the subject deleted or broke is a violation, not an error:
-    the run happened, and its result is wrong.
+    A document the subject did not write, deleted, or broke is a violation,
+    not an error: the run happened, and its result is wrong.
     """
     variant = evaluation.variant(variant_label)
-    texts, unreadable = _render_documents(variant.documents, workspace)
-    violations = unreadable + fact_violations(texts, evaluation.check)
+    rendered, unreadable = _render_documents(variant.documents, workspace)
+    violations = unreadable + check_violations(rendered, evaluation.check)
     return CheckResult(outcome=FAIL if violations else PASS, violations=tuple(violations))
 
 
-def _render_documents(documents: tuple[str, ...], workspace: Path) -> tuple[dict[str, str], list[str]]:
-    texts: dict[str, str] = {}
+def check_violations(rendered: dict[str, Rendered], check: FactCheck | PageCheck) -> list[str]:
+    texts = {document: html_to_text(page.markup) for document, page in rendered.items()}
+    if isinstance(check, FactCheck):
+        return fact_violations(texts, check)
+    return [
+        violation
+        for document, page in rendered.items()
+        for violation in page_violations(document, outline(page.markup), texts[document], page.warnings, check)
+    ]
+
+
+def _render_documents(documents: tuple[str, ...], workspace: Path) -> tuple[dict[str, Rendered], list[str]]:
+    texts: dict[str, Rendered] = {}
     unreadable: list[str] = []
     for document in documents:
         path = workspace / document
@@ -40,7 +53,7 @@ def _render_documents(documents: tuple[str, ...], workspace: Path) -> tuple[dict
             unreadable.append(f"{document}: missing")
             continue
         try:
-            texts[document] = render_text(path)
+            texts[document] = render(path)
         except RenderError as error:
             unreadable.append(str(error))
     return texts, unreadable
